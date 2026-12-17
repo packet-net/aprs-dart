@@ -44,8 +44,18 @@ jobs:
       - run: dart pub get
       - run: dart test
       - run: dart pub publish --dry-run
+      - name: Check whether this version is already on pub.dev
+        id: published
+        run: |
+          version="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
+          if curl -fsS https://pub.dev/api/packages/aprs | python3 -c \
+            'import json, sys; d = json.load(sys.stdin); print("true" if any(v["version"] == sys.argv[1] for v in d["versions"]) else "false")' "$version" | grep -q true; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Publish to pub.dev
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && steps.published.outputs.already != 'true'
         env:
           XDG_CONFIG_HOME: ${{ runner.temp }}/dart-config
         run: |
