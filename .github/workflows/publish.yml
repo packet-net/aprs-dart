@@ -1,0 +1,62 @@
+name: publish
+
+# Publishes aprs to pub.dev on a version tag v*, using pub.dev automated publishing over GitHub
+# OIDC (id-token: write), with no stored pub.dev token. The version in pubspec.yaml must match the
+# tag or the job fails. Before the first release, publish 1.4.0 by hand and enable automated
+# publishing on the package's pub.dev admin page with repository packet-net/aprs-dart.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - run: dart --version
+      - name: Resolve version from tag
+        if: github.event_name == 'push'
+        id: parse
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF#refs/tags/}"
+          version="${tag#v}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          manifest="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
+          if [ "$manifest" != "$version" ]; then
+            echo "::error::pubspec.yaml version ($manifest) != tag version ($version)"
+            exit 1
+          fi
+      - run: dart pub get
+      - run: dart test
+      - run: dart pub publish --dry-run
+      - name: Publish to pub.dev
+        if: github.event_name == 'push'
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/dart-config
+        run: |
+          response="$(curl -sSf -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https%3A%2F%2Fpub.dev")"
+          token="$(printf '%s' "$response" | sed -n 's/.*"value":"\([^"]*\)".*/\1/p')"
+          if [ -z "$token" ]; then
+            echo "::error::No OIDC token returned by GitHub."
+            exit 1
+          fi
+          export PUB_TOKEN="$token"
+          trap 'dart pub token remove https://pub.dev || true' EXIT
+          dart pub token add https://pub.dev --env-var PUB_TOKEN
+          dart pub publish --force

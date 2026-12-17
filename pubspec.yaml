@@ -1,0 +1,17 @@
+name: aprs
+description: "APRS encoder and decoder for Dart and Flutter: every data type, strict and lenient decoding, a packet builder, and device and symbol identification."
+version: 1.4.0
+repository: https://github.com/packet-net/aprs-dart
+issue_tracker: https://github.com/packet-net/aprs-dart/issues
+environment:
+  sdk: ^3.6.0
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
+
+topics:
+  - aprs
+  - ax25
+  - ham-radio
+  - packet-radio
+  - kiss
