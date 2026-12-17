@@ -1,4 +1,4 @@
-// The APRS data model: one class per data type, joined by the sealed base class `AprsData`.
+// The APRS data model: one class per data type, joined by the abstract base class `AprsData`.
 // Quantities keep the units APRS sends them in, with the unit in the name; nothing is converted.
 //
 // Enumeration-like fields use the kebab-case strings of the conformance vectors' data form:
@@ -120,8 +120,13 @@ class AreaObject {
   num lonOffset;
   num? corridorWidthMiles;
 
-  AreaObject(
-      {required this.shape, required this.color, this.latOffset = 0, this.lonOffset = 0, this.corridorWidthMiles});
+  AreaObject({
+    required this.shape,
+    required this.color,
+    this.latOffset = 0,
+    this.lonOffset = 0,
+    this.corridorWidthMiles,
+  });
 }
 
 /// Storm data (APRS12c ch. 12).
@@ -664,7 +669,7 @@ class TelemetryCoefficients extends AprsData {
   String? messageId;
 
   TelemetryCoefficients({this.addressee = '', List<num>? coefficients, this.coefficientsText, this.messageId})
-      : coefficients = coefficients ?? [];
+    : coefficients = coefficients ?? [];
 
   @override
   String get type => 'telemetry-coefficients';
@@ -735,7 +740,7 @@ class TelemetryReport extends AprsData {
   String? comment;
 
   TelemetryReport({this.sequence, List<num?>? analog, this.analogText, this.bits, this.comment})
-      : analog = analog ?? [];
+    : analog = analog ?? [];
 
   @override
   String get type => 'telemetry';
@@ -830,13 +835,7 @@ class QueryFootprint {
   /// The longitude as sent, so it can be written back the same.
   String? longitudeText;
 
-  QueryFootprint({
-    this.latitude = 0,
-    this.longitude = 0,
-    this.radiusMiles = 0,
-    this.latitudeText,
-    this.longitudeText,
-  });
+  QueryFootprint({this.latitude = 0, this.longitude = 0, this.radiusMiles = 0, this.latitudeText, this.longitudeText});
 }
 
 /// A general query (`?`).
@@ -994,6 +993,6 @@ class AprsPacket {
     this.qConstruct,
     this.device,
     this.thirdParty = false,
-  })  : path = path ?? [],
-        diagnostics = diagnostics ?? [];
+  }) : path = path ?? [],
+       diagnostics = diagnostics ?? [];
 }

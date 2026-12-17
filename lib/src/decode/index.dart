@@ -30,12 +30,7 @@ DecodedInformation decodeInformation(Uint8List information, String destination, 
 const int MAX_THIRD_PARTY_DEPTH = 4;
 
 /// Decodes an information field enclosed in `depth` third-party headers.
-DecodedInformation decodeInformationAt(
-  Uint8List information,
-  String destination,
-  ParseOptions options,
-  int depth,
-) {
+DecodedInformation decodeInformationAt(Uint8List information, String destination, ParseOptions options, int depth) {
   final info = information;
   final ctx = DecodeContext(options, destination);
   AprsData data;

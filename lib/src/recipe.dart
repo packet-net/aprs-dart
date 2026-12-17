@@ -17,14 +17,7 @@ class RecipeResult {
   final BuiltPacket? packet;
   final bool viaTool;
 
-  const RecipeResult({
-    required this.result,
-    this.reason,
-    this.refusal,
-    this.bytes,
-    this.packet,
-    this.viaTool = false,
-  });
+  const RecipeResult({required this.result, this.reason, this.refusal, this.bytes, this.packet, this.viaTool = false});
 }
 
 class _Unsupported implements Exception {
@@ -76,12 +69,7 @@ const _positionedOptions = [
   'telemetry',
 ];
 
-const _reportOptions = [
-  ..._positionedOptions,
-  'phg',
-  'range_miles',
-  'compressed',
-];
+const _reportOptions = [..._positionedOptions, 'phg', 'range_miles', 'compressed'];
 
 const _weatherValues = {
   'wind_direction_degrees': 'windDirectionDegrees',
@@ -239,10 +227,15 @@ dynamic _builderFor(Map<String, dynamic> recipe) {
       if (a['killed'] == true) b.killed();
       return b;
     case 'mic-e':
-      _checkKeys(
-          a,
-          {'latitude', 'longitude', 'mic_e_message', 'messaging', 'type_code', 'device_suffix', ..._positionedOptions},
-          report);
+      _checkKeys(a, {
+        'latitude',
+        'longitude',
+        'mic_e_message',
+        'messaging',
+        'type_code',
+        'device_suffix',
+        ..._positionedOptions,
+      }, report);
       final b = _positioned(p.micE(a['latitude'] as num, a['longitude'] as num), a, report);
       if (a['mic_e_message'] != null) b.micEMessage(a['mic_e_message'].toString());
       if (a['type_code'] != null || a['device_suffix'] != null) {
@@ -324,15 +317,21 @@ dynamic _builderFor(Map<String, dynamic> recipe) {
     case 'telemetry-names':
       _checkKeys(a, {'names', 'addressee'}, report);
       return p.telemetryNames(
-          (a['names'] as List? ?? const []).map((e) => e.toString()).toList(), a['addressee']?.toString());
+        (a['names'] as List? ?? const []).map((e) => e.toString()).toList(),
+        a['addressee']?.toString(),
+      );
     case 'telemetry-units':
       _checkKeys(a, {'units', 'addressee'}, report);
       return p.telemetryUnits(
-          (a['units'] as List? ?? const []).map((e) => e.toString()).toList(), a['addressee']?.toString());
+        (a['units'] as List? ?? const []).map((e) => e.toString()).toList(),
+        a['addressee']?.toString(),
+      );
     case 'telemetry-coefficients':
       _checkKeys(a, {'coefficients', 'addressee'}, report);
       return p.telemetryCoefficients(
-          (a['coefficients'] as List? ?? const []).map((e) => e as num).toList(), a['addressee']?.toString());
+        (a['coefficients'] as List? ?? const []).map((e) => e as num).toList(),
+        a['addressee']?.toString(),
+      );
     case 'telemetry-bits':
       _checkKeys(a, {'bits', 'project', 'addressee'}, report);
       return p.telemetryBits(a['bits']?.toString() ?? '', a['project']?.toString(), a['addressee']?.toString());

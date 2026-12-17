@@ -258,19 +258,14 @@ num nearest(num value) {
 }
 
 /// A whole number within [min, max], else refused; a fraction is rounded to the nearest.
-num whole(
-  num value,
-  num min,
-  num max,
-  String what, [
-  String outside = 'value-out-of-range',
-  num? noForm,
-]) {
+num whole(num value, num min, num max, String what, [String outside = 'value-out-of-range', num? noForm]) {
   if (!value.isFinite) flag('not-a-number', '$what is not a number');
   final n = nearest(value);
   if (noForm != null && n == noForm) {
-    flag('value-has-no-form',
-        '$what ${numberString(value)} is out of range (${numberString(min)}-${numberString(max)})');
+    flag(
+      'value-has-no-form',
+      '$what ${numberString(value)} is out of range (${numberString(min)}-${numberString(max)})',
+    );
   } else if (n < min || n > max) {
     flag(outside, '$what ${numberString(value)} is out of range (${numberString(min)}-${numberString(max)})');
   }
@@ -287,8 +282,10 @@ num exact(num value, num min, num max, String what) {
   } else if (!isWholeNumber(value)) {
     flag('value-out-of-range', '$what ${numberString(value)} is not a whole number');
   } else if (value < min || value > max) {
-    flag('value-out-of-range',
-        '$what ${numberString(value)} is out of range (${numberString(min)}-${numberString(max)})');
+    flag(
+      'value-out-of-range',
+      '$what ${numberString(value)} is out of range (${numberString(min)}-${numberString(max)})',
+    );
   }
   return value;
 }
@@ -343,7 +340,8 @@ void checkSymbol(AprsSymbol symbol) {
   final code = symbol.code.isEmpty ? double.nan : symbol.code.codeUnitAt(0);
   if (code < 0x21 || code > 0x7e) flag('invalid-symbol', 'the symbol code is not printable ASCII');
   final t = symbol.table;
-  final ok = t == '/' ||
+  final ok =
+      t == '/' ||
       t == '\\' ||
       (t.compareTo('0') >= 0 && t.compareTo('9') <= 0) ||
       (t.compareTo('A') >= 0 && t.compareTo('Z') <= 0);

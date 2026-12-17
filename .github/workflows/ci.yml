@@ -12,17 +12,19 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ['3.8.0', 'stable']
     steps:
       - uses: actions/checkout@v7
         with:
           submodules: true
       - uses: dart-lang/setup-dart@v1
         with:
-          sdk: stable
+          sdk: ${{ matrix.sdk }}
       - run: dart --version
       - run: dart pub get
       - run: dart format --output=none --set-exit-if-changed .
       - run: dart analyze --fatal-infos
-      - name: Run the conformance vectors
-        run: dart test test/vectors_test.dart
       - run: dart test

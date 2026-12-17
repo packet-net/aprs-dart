@@ -375,7 +375,12 @@ DaoFound? daoAt(String s, int p) {
   final o = s[p + 3];
   if (d.compareTo('A') >= 0 && d.compareTo('Z') <= 0) {
     if (a == ' ' && o == ' ') {
-      return DaoFound(start: p, dao: Dao(datum: d, precision: 'none'), latAdd: 0, lonAdd: 0);
+      return DaoFound(
+        start: p,
+        dao: Dao(datum: d, precision: 'none'),
+        latAdd: 0,
+        lonAdd: 0,
+      );
     }
     if (isDigit(a) && isDigit(o)) {
       return DaoFound(
@@ -391,14 +396,24 @@ DaoFound? daoAt(String s, int p) {
     // A local datum (0-9) has no case to say how to read A and O, so it only carries spaces
     // (vectors interpretations.md, "!DAO! datum digits").
     if (a == ' ' && o == ' ') {
-      return DaoFound(start: p, dao: Dao(datum: d, precision: 'none'), latAdd: 0, lonAdd: 0);
+      return DaoFound(
+        start: p,
+        dao: Dao(datum: d, precision: 'none'),
+        latAdd: 0,
+        lonAdd: 0,
+      );
     }
     return null;
   }
   if (d.compareTo('a') >= 0 && d.compareTo('z') <= 0) {
     final datum = d.toUpperCase();
     if (a == ' ' && o == ' ') {
-      return DaoFound(start: p, dao: Dao(datum: datum, precision: 'none'), latAdd: 0, lonAdd: 0);
+      return DaoFound(
+        start: p,
+        dao: Dao(datum: datum, precision: 'none'),
+        latAdd: 0,
+        lonAdd: 0,
+      );
     }
     if (isBase91(a) && isBase91(o)) {
       return DaoFound(
@@ -663,8 +678,8 @@ FrequencyFound? frequencyAt(String s, int from) {
       final kind = r.group(1)!.toLowerCase() == 't'
           ? 'tone'
           : r.group(1)!.toLowerCase() == 'c'
-              ? 'ctcss'
-              : 'dcs';
+          ? 'ctcss'
+          : 'dcs';
       freq.tone = kind;
       freq.toneValue = num.parse(r.group(2)!);
       if (r.group(1)!.compareTo('a') >= 0) freq.narrow = true;
@@ -930,12 +945,7 @@ class _WeatherFieldOptions {
   /// the weather text ends there, as it does at the end of the information field.
   final List<int>? endsAt;
 
-  _WeatherFieldOptions({
-    required this.wind,
-    required this.positionless,
-    this.compressed = false,
-    this.endsAt,
-  });
+  _WeatherFieldOptions({required this.wind, required this.positionless, this.compressed = false, this.endsAt});
 }
 
 /// A weather field's value: a run of dots (unknown) at most `width` long, exactly `width` spaces
@@ -1121,7 +1131,7 @@ WeatherParse _parseWeatherFields(DecodeContext ctx, String s, int j, _WeatherFie
       continue;
     }
     if (isLetter(letter)) {
-      final m = RegExp(r'^[0-9.-]{2,}').firstMatch(_slice(s, j + 1));
+      final m = RegExp(r'[0-9.-]{2,}').matchAsPrefix(s, j + 1);
       if (m != null && isDigit(m.group(0)![m.group(0)!.length - 1])) {
         extra.add(ExtraWeatherField(letter: letter, value: m.group(0)!));
         j += 1 + m.group(0)!.length;

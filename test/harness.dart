@@ -24,13 +24,9 @@ class CaseFile {
 
 List<CaseFile> loadCases() {
   final dir = '${vectorsDir()}cases/';
-  final files = Directory(dir)
-      .listSync()
-      .whereType<File>()
-      .map((f) => f.path.split('/').last)
-      .where((f) => f.endsWith('.json'))
-      .toList()
-    ..sort();
+  final files = Directory(
+    dir,
+  ).listSync().whereType<File>().map((f) => f.path.split('/').last).where((f) => f.endsWith('.json')).toList()..sort();
   return [
     for (final file in files)
       CaseFile(
@@ -161,9 +157,10 @@ List<String> compareResult(Result actual, Map<String, dynamic> expected) {
     if (err == null) {
       return ['expected a header error ${jsonEncode(expected['header_error'])}, got data ${jsonEncode(actual.data)}'];
     }
-    return diagnosticDifferences(err, (expected['header_error'] as List).cast<String>())
-        .map((d) => 'header_error $d')
-        .toList();
+    return diagnosticDifferences(
+      err,
+      (expected['header_error'] as List).cast<String>(),
+    ).map((d) => 'header_error $d').toList();
   }
   if (actual.headerError != null) {
     return ['unexpected header error ${jsonEncode(actual.headerError)}'];
@@ -202,13 +199,7 @@ StrictExpectation strictExpectation(Map<String, dynamic> c) {
   if (sm['rejected_by'] != null) {
     return StrictExpectation('rejected', code: sm['rejected_by'] as String, header: sm['header'] == true);
   }
-  return StrictExpectation(
-    'full',
-    expect: {
-      'data': sm['data'],
-      'diagnostics': sm['diagnostics'] ?? const [],
-    },
-  );
+  return StrictExpectation('full', expect: {'data': sm['data'], 'diagnostics': sm['diagnostics'] ?? const []});
 }
 
 /// Checks a result against the strict expectation.
@@ -219,7 +210,7 @@ List<String> checkStrict(Result actual, Map<String, dynamic> c) {
   if (exp.header) {
     if (actual.headerError == null) {
       return [
-        'expected the header rejected by ${exp.code}, got ${jsonEncode(actual.data)} ${jsonEncode(actual.diagnostics)}'
+        'expected the header rejected by ${exp.code}, got ${jsonEncode(actual.data)} ${jsonEncode(actual.diagnostics)}',
       ];
     }
     return actual.headerError!.contains(error) ? [] : ['header error lacks $error: ${jsonEncode(actual.headerError)}'];

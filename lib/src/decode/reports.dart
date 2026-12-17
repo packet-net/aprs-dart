@@ -244,8 +244,8 @@ _MicEDestination _decodeMicEDestination(DecodeContext ctx, String destination) {
   final message = hasStd && hasCustom
       ? 'unknown'
       : hasCustom
-          ? CUSTOM_MESSAGES[index]
-          : STANDARD_MESSAGES[index];
+      ? CUSTOM_MESSAGES[index]
+      : STANDARD_MESSAGES[index];
   return _MicEDestination(
     digits: d,
     ambiguity: ambiguity,

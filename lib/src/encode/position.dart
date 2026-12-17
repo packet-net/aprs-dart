@@ -48,12 +48,12 @@ _Digits _digitsOf(num value, String mode, [num ambiguity = 0]) {
       final box = ambiguity >= 4
           ? 6000
           : ambiguity == 3
-              ? 1000
-              : ambiguity == 2
-                  ? 100
-                  : ambiguity == 1
-                      ? 10
-                      : 1;
+          ? 1000
+          : ambiguity == 2
+          ? 100
+          : ambiguity == 1
+          ? 10
+          : 1;
       hundredths = ambiguity >= 4 ? 0 : jsFloor((minutes * 100) / box + (ambiguity > 0 ? _cutTolerance : _eps)) * box;
       break;
     case 'thousandths':
@@ -133,11 +133,7 @@ _PositionText _uncompressedPosition(PositionedFields f) {
       _blank('${pad(lat.degrees, 2)}$latMin', [2, 3, 5, 6], ambiguity) + (isNegative(f.latitude) ? 'S' : 'N');
   final lonText =
       _blank('${pad(lon.degrees, 3)}$lonMin', [3, 4, 6, 7], ambiguity) + (isNegative(f.longitude) ? 'W' : 'E');
-  return _PositionText(
-    latText + f.symbol.table + lonText + f.symbol.code,
-    lat.extra,
-    lon.extra,
-  );
+  return _PositionText(latText + f.symbol.table + lonText + f.symbol.code, lat.extra, lon.extra);
 }
 
 const List<String> _sources = ['other', 'gll', 'gga', 'rmc'];
@@ -315,10 +311,10 @@ String frequencyText(VoiceFrequency f) {
         final letter = tone == 'tone'
             ? 'T'
             : tone == 'ctcss'
-                ? 'C'
-                : tone == 'dcs'
-                    ? 'D'
-                    : refuse('invalid-code', 'unknown tone type');
+            ? 'C'
+            : tone == 'dcs'
+            ? 'D'
+            : refuse('invalid-code', 'unknown tone type');
         final toneValue = f.toneValue;
         if (toneValue == null) {
           flag('missing-field', 'a tone needs its value');
@@ -441,35 +437,35 @@ String snowfallText(num inches) {
 
 /// Weather fields after the wind: gust, temperature, rain, humidity, pressure, and on.
 String weatherFields(Weather w, bool mandatory) {
-  var out = '';
+  final out = StringBuffer();
   final gust = w.windGustMph;
-  if (mandatory || gust != null) out += 'g${_weatherValue(gust, 3, 0, 999, 'gust')}';
+  if (mandatory || gust != null) out.write('g${_weatherValue(gust, 3, 0, 999, 'gust')}');
   final temp = w.temperatureF;
-  if (mandatory || temp != null) out += 't${_weatherValue(temp, 3, -99, 999, 'temperature')}';
+  if (mandatory || temp != null) out.write('t${_weatherValue(temp, 3, -99, 999, 'temperature')}');
   final rain1h = w.rain1hIn;
-  if (rain1h != null) out += 'r${_weatherValue(rain1h * 100, 3, 0, 999, 'rain in the last hour')}';
+  if (rain1h != null) out.write('r${_weatherValue(rain1h * 100, 3, 0, 999, 'rain in the last hour')}');
   final rain24h = w.rain24hIn;
-  if (rain24h != null) out += 'p${_weatherValue(rain24h * 100, 3, 0, 999, 'rain in the last 24 hours')}';
+  if (rain24h != null) out.write('p${_weatherValue(rain24h * 100, 3, 0, 999, 'rain in the last 24 hours')}');
   final rainMidnight = w.rainMidnightIn;
   if (rainMidnight != null) {
-    out += 'P${_weatherValue(rainMidnight * 100, 3, 0, 999, 'rain since midnight')}';
+    out.write('P${_weatherValue(rainMidnight * 100, 3, 0, 999, 'rain since midnight')}');
   }
   final humidity = w.humidityPercent;
   if (humidity != null) {
     final h = whole(humidity, 1, 100, 'humidity', 'value-out-of-range', 0);
-    out += 'h${h == 100 ? '00' : pad(h, 2)}';
+    out.write('h${h == 100 ? '00' : pad(h, 2)}');
   }
   final pressure = w.pressureMbar;
-  if (pressure != null) out += 'b${_weatherValue(pressure * 10, 5, 0, 99999, 'pressure')}';
+  if (pressure != null) out.write('b${_weatherValue(pressure * 10, 5, 0, 99999, 'pressure')}');
   final luminosity = w.luminosityWM2;
   if (luminosity != null) {
     final l = whole(luminosity, 0, 1999, 'luminosity');
-    out += l < 1000 ? 'L${pad(l, 3)}' : 'l${pad(l - 1000, 3)}';
+    out.write(l < 1000 ? 'L${pad(l, 3)}' : 'l${pad(l - 1000, 3)}');
   }
   final snow = w.snow24hIn;
-  if (snow != null) out += 's${snowfallText(snow)}';
+  if (snow != null) out.write('s${snowfallText(snow)}');
   final rainRaw = w.rainRaw;
-  if (rainRaw != null) out += '#${pad(whole(rainRaw, 0, 999, 'raw rain counter'), 3)}';
+  if (rainRaw != null) out.write('#${pad(whole(rainRaw, 0, 999, 'raw rain counter'), 3)}');
   final extra = w.extra;
   if (extra != null) {
     for (final e in extra) {
@@ -477,14 +473,16 @@ String weatherFields(Weather w, bool mandatory) {
       // as something else (a field already read, a letter or a value of the wrong shape) as text that reads as a field.
       final letter = e.letter;
       final value = e.value;
-      if (_controlRe.hasMatch(letter + value)) {
+      if (_controlRe.hasMatch('$letter$value')) {
         flag('invalid-character', 'an extra weather field contains a control character');
       }
-      if (!RegExp(r'^[A-Za-z]$').hasMatch(letter) || 'csgtrpPhbLl'.contains(letter)) {
-        flag('text-reads-as-field',
-            '${jsonEncode(letter)} is not a letter an extra weather field can use (one letter the spec does not define)');
+      if (!_singleLetterRe.hasMatch(letter) || 'csgtrpPhbLl'.contains(letter)) {
+        flag(
+          'text-reads-as-field',
+          '${jsonEncode(letter)} is not a letter an extra weather field can use (one letter the spec does not define)',
+        );
       }
-      if (!RegExp(r'^[0-9.-]*$').hasMatch(value) || !RegExp(r'[0-9]$').hasMatch(value)) {
+      if (!_extraValueRe.hasMatch(value) || !_endsDigitRe.hasMatch(value)) {
         flag(
           'text-reads-as-field',
           'the extra weather field value ${jsonEncode(value.length > 20 ? '${value.substring(0, 20)}...' : value)} is not digits, dots or -, ending in a digit',
@@ -495,7 +493,8 @@ String weatherFields(Weather w, bool mandatory) {
           'the extra weather field value ${jsonEncode(value)} is one character, and a letter with one digit reads as text: use at least two',
         );
       }
-      out += letter + value;
+      out.write(letter);
+      out.write(value);
     }
   }
   final software = w.software;
@@ -507,19 +506,25 @@ String weatherFields(Weather w, bool mandatory) {
     } else if (unit == null) {
       flag('missing-field', 'a weather software type goes with a unit');
     }
-    if (_controlRe.hasMatch((software ?? '') + (unit ?? ''))) {
+    if (_controlRe.hasMatch('${software ?? ''}${unit ?? ''}')) {
       flag('invalid-character', 'a weather software type or unit contains a control character');
     }
-    if (software != null && !RegExp(r'^[A-Za-z]$').hasMatch(software)) {
+    if (software != null && !_singleLetterRe.hasMatch(software)) {
       flag('text-reads-as-field', 'the weather software type is one letter');
     }
-    if (unit != null && (!RegExp(r'^[A-Za-z0-9_-]{2,4}$').hasMatch(unit) || RegExp(r'^[0-9]+$').hasMatch(unit))) {
+    if (unit != null && (!_weatherUnitRe.hasMatch(unit) || RegExp(r'^[0-9]+$').hasMatch(unit))) {
       flag('text-reads-as-field', 'the weather unit is 2-4 letters, digits, - or _');
     }
-    out += (software ?? '') + (unit ?? '');
+    out.write(software ?? '');
+    out.write(unit ?? '');
   }
-  return out;
+  return out.toString();
 }
+
+final RegExp _singleLetterRe = RegExp(r'^[A-Za-z]$');
+final RegExp _extraValueRe = RegExp(r'^[0-9.-]*$');
+final RegExp _endsDigitRe = RegExp(r'[0-9]$');
+final RegExp _weatherUnitRe = RegExp(r'^[A-Za-z0-9_-]{2,4}$');
 
 final RegExp _controlRe = RegExp(r'[\x00-\x1f\x7f]');
 
@@ -579,7 +584,8 @@ class _ExtensionTexts {
 _ExtensionTexts _extensionTexts({Phg? phg, num? rangeMiles, Dfs? dfs, AreaObject? area}) {
   final out = _ExtensionTexts();
   if (phg != null) {
-    var text = 'PHG${numberString(exact(phg.power, 0, 9, 'power code'))}${_heightChar(phg.height)}'
+    var text =
+        'PHG${numberString(exact(phg.power, 0, 9, 'power code'))}${_heightChar(phg.height)}'
         '${numberString(exact(phg.gain, 0, 9, 'gain code'))}'
         '${numberString(exact(phg.directivity, 0, 9, 'directivity code'))}';
     final bph = phg.beaconsPerHour;
@@ -590,7 +596,8 @@ _ExtensionTexts _extensionTexts({Phg? phg, num? rangeMiles, Dfs? dfs, AreaObject
     out.rng = 'RNG${pad(whole(rangeMiles, 0, 9999, 'range'), 4)}';
   }
   if (dfs != null) {
-    out.dfs = 'DFS${numberString(exact(dfs.strength, 0, 9, 'strength'))}'
+    out.dfs =
+        'DFS${numberString(exact(dfs.strength, 0, 9, 'strength'))}'
         '${_heightChar(dfs.height)}'
         '${numberString(exact(dfs.gain, 0, 9, 'gain code'))}'
         '${numberString(exact(dfs.directivity, 0, 9, 'directivity code'))}';
@@ -600,7 +607,8 @@ _ExtensionTexts _extensionTexts({Phg? phg, num? rangeMiles, Dfs? dfs, AreaObject
     final color = AREA_COLORS.indexOf(area.color);
     if (shape < 0 || color < 0) flag('invalid-code', 'unknown area shape or colour');
     final c = color < 10 ? '/${numberString(color)}' : numberString(color);
-    out.area = '${numberString(shape)}'
+    out.area =
+        '${numberString(shape)}'
         '${pad(exact(area.latOffset, 0, 99, 'area offset'), 2)}'
         '$c'
         '${pad(exact(area.lonOffset, 0, 99, 'area offset'), 2)}';
@@ -615,7 +623,8 @@ String courseText(PositionedFields f) {
   var out = courseSpeed(f.courseDegrees, f.speedKnots);
   final dfBearing = f.dfBearing;
   if (dfBearing != null) {
-    out += '/${pad(exact(dfBearing.bearingDegrees, 0, 360, 'bearing'), 3)}'
+    out +=
+        '/${pad(exact(dfBearing.bearingDegrees, 0, 360, 'bearing'), 3)}'
         '/${numberString(exact(dfBearing.number, 0, 9, 'N'))}'
         '${numberString(exact(dfBearing.range, 0, 9, 'R'))}'
         '${numberString(exact(dfBearing.quality, 0, 9, 'Q'))}';
@@ -787,17 +796,18 @@ String stormText(Storm s) {
   final type = s.type == 'tropical-storm'
       ? 'TS'
       : s.type == 'hurricane'
-          ? 'HC'
-          : s.type == 'tropical-depression'
-              ? 'TD'
-              : refuse('invalid-code', 'unknown storm type');
+      ? 'HC'
+      : s.type == 'tropical-depression'
+      ? 'TD'
+      : refuse('invalid-code', 'unknown storm type');
   // Each field is digits: one with no value has no form (vectors README, storm data).
   String v(num? n, int width, String what) {
     if (n == null) return refuse('missing-field', 'storm data needs its $what');
     return pad(exact(n, 0, math.pow(10, width) - 1, what), width);
   }
 
-  var out = '/$type/${v(s.sustainedWindKnots, 3, 'sustained wind')}'
+  var out =
+      '/$type/${v(s.sustainedWindKnots, 3, 'sustained wind')}'
       '^${v(s.gustKnots, 3, 'gust')}'
       '/${v(s.centralPressureMbar, 4, 'pressure')}'
       '>${v(s.hurricaneRadiusNm, 3, 'radius')}'
@@ -937,10 +947,7 @@ Body encodeObject(ObjectReport d, CommentMode mode) {
   if (timestamp == null) flag('missing-field', 'an object report always has a timestamp');
   final ts = timestamp != null ? timestamp7(timestamp) : '';
   final body = positionedBody(d, mode);
-  return Body(
-    ';${name.padRight(9, ' ')}${d.killed ? '_' : '*'}$ts${body.text}',
-    compression: body.compression,
-  );
+  return Body(';${name.padRight(9, ' ')}${d.killed ? '_' : '*'}$ts${body.text}', compression: body.compression);
 }
 
 Body encodeItem(ItemReport d, CommentMode mode) {
@@ -1149,7 +1156,8 @@ MicEEncoded encodeMicE(MicEReport d, CommentMode mode, [String? altitudeForm, bo
   final dcByte = jsRemainder(speed, 10) * 10 + jsFloor(course / 100) + 4 + 28;
   final seByte = jsRemainder(course, 100) + 28;
   final dti = d.oldData ? "'" : '`';
-  var info = dti +
+  var info =
+      dti +
       fromCharCode(dByte) +
       fromCharCode(mByte) +
       fromCharCode(hByte) +
@@ -1208,8 +1216,11 @@ MicEEncoded encodeMicE(MicEReport d, CommentMode mode, [String? altitudeForm, bo
     }
   }
   var after = '';
-  final exts =
-      [d.phg != null ? 1 : 0, d.rangeMiles != null ? 1 : 0, d.dfs != null ? 1 : 0].fold<int>(0, (a, b) => a + b);
+  final exts = [
+    d.phg != null ? 1 : 0,
+    d.rangeMiles != null ? 1 : 0,
+    d.dfs != null ? 1 : 0,
+  ].fold<int>(0, (a, b) => a + b);
   if (exts > 1) flag('extension-conflict', 'only one data extension can follow');
   // Mic-E has no place for an area, so its checks do not run here.
   final e = _extensionTexts(phg: d.phg, rangeMiles: d.rangeMiles, dfs: d.dfs);

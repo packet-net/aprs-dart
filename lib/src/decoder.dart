@@ -83,13 +83,21 @@ Uint8List unwrapKiss(Uint8List frame) {
   final out = <int>[];
   for (var i = start; i < end; i++) {
     final b = frame[i];
-    if (b == 0xdb && i + 1 < end) {
+    if (b == 0xc0) {
+      // An unescaped FEND inside the frame delimits another frame, which this single-frame
+      // decoder cannot return as one packet.
+      throw AprsHeaderError([diagnostic('error', 'not-aprs-frame')]);
+    }
+    if (b == 0xdb) {
+      if (i + 1 >= end) throw AprsHeaderError([diagnostic('error', 'not-aprs-frame')]);
       final n = frame[++i];
-      out.add(n == 0xdc
-          ? 0xc0
-          : n == 0xdd
-              ? 0xdb
-              : n);
+      if (n == 0xdc) {
+        out.add(0xc0);
+      } else if (n == 0xdd) {
+        out.add(0xdb);
+      } else {
+        throw AprsHeaderError([diagnostic('error', 'not-aprs-frame')]);
+      }
     } else {
       out.add(b);
     }

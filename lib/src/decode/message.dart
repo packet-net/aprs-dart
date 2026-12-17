@@ -140,12 +140,7 @@ AprsData decodeMessage(DecodeContext ctx, String s) {
   final split = _splitMessageId(body, true);
   if (split.strayBrace) ctx.tolerate('brace-in-message-text');
   final text = ctx.text(split.text);
-  return Message(
-    addressee: addressee,
-    text: text,
-    messageId: split.messageId,
-    replyAck: split.replyAck,
-  );
+  return Message(addressee: addressee, text: text, messageId: split.messageId, replyAck: split.replyAck);
 }
 
 AprsData? directedQuery(DecodeContext ctx, String addressee, String body) {

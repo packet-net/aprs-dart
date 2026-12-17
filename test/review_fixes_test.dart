@@ -110,7 +110,10 @@ void main() {
     test('reads after the seven bytes for every time indicator', () {
       for (final dti in ['@', '/']) {
         for (final c in ['z', '/', 'h']) {
-          final line = '$hdr$dti' 'R30549$c' '2831.07N/08142.92W_015/001g006t058';
+          final line =
+              '$hdr$dti'
+              'R30549$c'
+              '2831.07N/08142.92W_015/001g006t058';
           expect(lat(line), closeTo(28.5178333, 1e-6));
           expect(codes(line), ['warning:malformed-timestamp']);
         }

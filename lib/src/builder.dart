@@ -42,9 +42,9 @@ class BuiltPacket {
     required List<PathEntry> path,
     required this.data,
     required Uint8List information,
-  })  : path = List<PathEntry>.unmodifiable([for (final e in path) PathEntry(e.address, e.used)]),
-        information = Uint8List.fromList(information),
-        _information = Uint8List.fromList(information);
+  }) : path = List<PathEntry>.unmodifiable([for (final e in path) PathEntry(e.address, e.used)]),
+       information = Uint8List.fromList(information),
+       _information = Uint8List.fromList(information);
 
   /// The TNC2 / APRS-IS line.
   String toTnc2() => tnc2TextOf(toTnc2Bytes());
@@ -86,13 +86,7 @@ BuiltPacket _built(_Header header, AprsData Function() makeData, [bool micE = fa
   final destination = encoded.destination ?? header.destination ?? DEFAULT_DESTINATION;
   checkHeaderAddresses(header.source, destination, path);
   final information = Uint8List.fromList(encoded.information);
-  return BuiltPacket(
-    source: header.source,
-    destination: destination,
-    path: path,
-    data: data,
-    information: information,
-  );
+  return BuiltPacket(source: header.source, destination: destination, path: path, data: data, information: information);
 }
 
 /// Weather as a program may have it: the units APRS sends (Fahrenheit, inches), or Celsius and
@@ -143,22 +137,22 @@ class WeatherInput {
 
   /// The same weather read from Weather data.
   factory WeatherInput.fromWeather(Weather w) => WeatherInput(
-        windDirectionDegrees: w.windDirectionDegrees,
-        windSpeedMph: w.windSpeedMph,
-        windGustMph: w.windGustMph,
-        temperatureF: w.temperatureF,
-        rain1hIn: w.rain1hIn,
-        rain24hIn: w.rain24hIn,
-        rainMidnightIn: w.rainMidnightIn,
-        rainRaw: w.rainRaw,
-        humidityPercent: w.humidityPercent,
-        pressureMbar: w.pressureMbar,
-        luminosityWM2: w.luminosityWM2,
-        snow24hIn: w.snow24hIn,
-        software: w.software,
-        unit: w.unit,
-        extra: w.extra,
-      );
+    windDirectionDegrees: w.windDirectionDegrees,
+    windSpeedMph: w.windSpeedMph,
+    windGustMph: w.windGustMph,
+    temperatureF: w.temperatureF,
+    rain1hIn: w.rain1hIn,
+    rain24hIn: w.rain24hIn,
+    rainMidnightIn: w.rainMidnightIn,
+    rainRaw: w.rainRaw,
+    humidityPercent: w.humidityPercent,
+    pressureMbar: w.pressureMbar,
+    luminosityWM2: w.luminosityWM2,
+    snow24hIn: w.snow24hIn,
+    software: w.software,
+    unit: w.unit,
+    extra: w.extra,
+  );
 }
 
 const double _mmPerInch = 25.4;
@@ -167,22 +161,22 @@ const double _mmPerInch = 25.4;
 final Expando<Weather> _aprsUnits = Expando<Weather>('aprsUnits');
 
 Weather _copyWeather(Weather w) => Weather(
-      windDirectionDegrees: w.windDirectionDegrees,
-      windSpeedMph: w.windSpeedMph,
-      windGustMph: w.windGustMph,
-      temperatureF: w.temperatureF,
-      rain1hIn: w.rain1hIn,
-      rain24hIn: w.rain24hIn,
-      rainMidnightIn: w.rainMidnightIn,
-      rainRaw: w.rainRaw,
-      humidityPercent: w.humidityPercent,
-      pressureMbar: w.pressureMbar,
-      luminosityWM2: w.luminosityWM2,
-      snow24hIn: w.snow24hIn,
-      software: w.software,
-      unit: w.unit,
-      extra: w.extra,
-    );
+  windDirectionDegrees: w.windDirectionDegrees,
+  windSpeedMph: w.windSpeedMph,
+  windGustMph: w.windGustMph,
+  temperatureF: w.temperatureF,
+  rain1hIn: w.rain1hIn,
+  rain24hIn: w.rain24hIn,
+  rainMidnightIn: w.rainMidnightIn,
+  rainRaw: w.rainRaw,
+  humidityPercent: w.humidityPercent,
+  pressureMbar: w.pressureMbar,
+  luminosityWM2: w.luminosityWM2,
+  snow24hIn: w.snow24hIn,
+  software: w.software,
+  unit: w.unit,
+  extra: w.extra,
+);
 
 /// Weather in the units APRS sends; a value in two units is refused.
 Weather _weatherOf(Object input) {
@@ -359,8 +353,13 @@ class PacketBuilder {
   PacketBuilder via(List<Object> path) => viaAll(path);
 
   /// The digipeater path from any iterable of addresses or PathEntry values.
-  PacketBuilder viaAll(Iterable<Object> path) => PacketBuilder._(_Header(
-      source: _header.source, destination: _header.destination, path: [..._header.path, ...path.map(_pathEntryOf)]));
+  PacketBuilder viaAll(Iterable<Object> path) => PacketBuilder._(
+    _Header(
+      source: _header.source,
+      destination: _header.destination,
+      path: [..._header.path, ...path.map(_pathEntryOf)],
+    ),
+  );
 
   /// A position report.
   PositionBuilder position(num latitude, num longitude) => PositionBuilder._(_header, latitude, longitude);
@@ -423,7 +422,9 @@ class PacketBuilder {
 
   /// Telemetry equation coefficients (`EQNS.`): a, b, c for each analog channel.
   DataBuilder telemetryCoefficients(List<num> coefficients, [String? addressee]) => DataBuilder._(
-      _header, TelemetryCoefficients(addressee: addressee ?? _header.source, coefficients: [...coefficients]));
+    _header,
+    TelemetryCoefficients(addressee: addressee ?? _header.source, coefficients: [...coefficients]),
+  );
 
   /// Telemetry bit sense and project title (`BITS.`).
   DataBuilder telemetryBits(String bits, [String? project, String? addressee]) =>
@@ -460,7 +461,7 @@ abstract class PositionedBuilder<Self> {
   String? _altitudeUnit;
 
   PositionedBuilder._(this._header, num latitude, num longitude)
-      : _fields = PositionedFields(latitude: latitude, longitude: longitude);
+    : _fields = PositionedFields(latitude: latitude, longitude: longitude);
 
   Self _self();
 
@@ -730,21 +731,17 @@ class MicEBuilder extends PositionedBuilder<MicEBuilder> {
   }
 
   BuiltPacket build() {
-    return _built(
-      _header,
-      () {
-        final data = MicEReport(micEMessage: _messageValue)
-          ..copyPositionedFrom(_fields)
-          ..oldData = _oldValue;
-        final course = data.courseDegrees;
-        if (course != null && course.isFinite && nearest(course) == 0) data.courseDegrees = null;
-        if (_typeCodeValue != null) data.typeCode = _typeCodeValue;
-        if (_deviceSuffixValue != null) data.deviceSuffix = _deviceSuffixValue;
-        if (_locatorValue != null) data.locator = _locatorValue;
-        return data;
-      },
-      true,
-    );
+    return _built(_header, () {
+      final data = MicEReport(micEMessage: _messageValue)
+        ..copyPositionedFrom(_fields)
+        ..oldData = _oldValue;
+      final course = data.courseDegrees;
+      if (course != null && course.isFinite && nearest(course) == 0) data.courseDegrees = null;
+      if (_typeCodeValue != null) data.typeCode = _typeCodeValue;
+      if (_deviceSuffixValue != null) data.deviceSuffix = _deviceSuffixValue;
+      if (_locatorValue != null) data.locator = _locatorValue;
+      return data;
+    }, true);
   }
 
   String toTnc2() => build().toTnc2();
@@ -864,11 +861,7 @@ class TelemetryBuilder {
         final whole = number is int ? number : number.toInt();
         sequenceText = whole.toString().padLeft(3, '0');
       }
-      final data = TelemetryReport(
-        analog: List<num?>.of(_analog),
-        bits: _bits,
-        sequence: sequenceText,
-      );
+      final data = TelemetryReport(analog: List<num?>.of(_analog), bits: _bits, sequence: sequenceText);
       if (_commentValue != null && _commentValue!.isNotEmpty) data.comment = _commentValue;
       return data;
     });

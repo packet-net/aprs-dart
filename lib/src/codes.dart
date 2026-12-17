@@ -123,7 +123,7 @@ const Set<String> tolerableCodes = {
 };
 
 /// Every diagnostic code.
-final List<String> diagnosticCodes = diagnosticMeanings.keys.toList(growable: false);
+final List<String> diagnosticCodes = List<String>.unmodifiable(diagnosticMeanings.keys);
 
 /// Whether a code is one a lenient decoder may tolerate.
 bool isTolerable(String code) => tolerableCodes.contains(code);
@@ -186,4 +186,4 @@ const Map<String, String> refusalMeanings = {
 };
 
 /// Every refusal reason the encoder or builder uses.
-final List<String> refusalCodes = refusalMeanings.keys.toList(growable: false);
+final List<String> refusalCodes = List<String>.unmodifiable(refusalMeanings.keys);

@@ -230,8 +230,12 @@ List<String> _passThroughCheck(Map<String, dynamic> c, Result lenient, bool inne
   }
 
   run('tnc2', () => packetToTnc2(held), want['tnc2'] as String?, want['tnc2_refusal'] as String?);
-  run('ax25', () => _hex(packetToAx25(held)).toUpperCase(), (want['ax25_hex'] as String?)?.toUpperCase(),
-      want['ax25_refusal'] as String?);
+  run(
+    'ax25',
+    () => _hex(packetToAx25(held)).toUpperCase(),
+    (want['ax25_hex'] as String?)?.toUpperCase(),
+    want['ax25_refusal'] as String?,
+  );
   return problems;
 }
 
@@ -285,12 +289,18 @@ void main() {
           });
         }
         if (c['pass_through'] != null) {
-          _check(c['id'] as String, 'pass-through',
-              () => _fail(_passThroughCheck(c, decode(decInput, ParseOptions.lenient), false)));
+          _check(
+            c['id'] as String,
+            'pass-through',
+            () => _fail(_passThroughCheck(c, decode(decInput, ParseOptions.lenient), false)),
+          );
         }
         if (c['pass_through_inner'] != null) {
-          _check(c['id'] as String, 'pass-through-inner',
-              () => _fail(_passThroughCheck(c, decode(decInput, ParseOptions.lenient), true)));
+          _check(
+            c['id'] as String,
+            'pass-through-inner',
+            () => _fail(_passThroughCheck(c, decode(decInput, ParseOptions.lenient), true)),
+          );
         }
         if (c['reencode'] != null) {
           _check(c['id'] as String, 'reencode', () => _fail(_reencodeCheck(c, decode(decInput, ParseOptions.lenient))));

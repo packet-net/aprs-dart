@@ -122,9 +122,7 @@ Map<String, dynamic> decodedAgain(Uint8List line, bool withHeader) {
     out['diagnostics'] = packet.diagnostics.map(formatDiagnostic).toList();
     return out;
   } on AprsHeaderError catch (e) {
-    return {
-      'header_error': e.diagnostics.map(formatDiagnostic).toList(),
-    };
+    return {'header_error': e.diagnostics.map(formatDiagnostic).toList()};
   }
 }
 
@@ -145,9 +143,7 @@ _Decoded _result(Uint8List bytes, ParseOptions options) {
       'diagnostics': packet.diagnostics.map(formatDiagnostic).toList(),
     });
   } on AprsHeaderError catch (e) {
-    return _Decoded(null, {
-      'header_error': e.diagnostics.map(formatDiagnostic).toList(),
-    });
+    return _Decoded(null, {'header_error': e.diagnostics.map(formatDiagnostic).toList()});
   }
 }
 
@@ -189,7 +185,7 @@ Uint8List _sentInfo(AprsPacket packet) {
     how: how,
     info: encoded.information,
     destination: packet.data is MicEReport ? encoded.destination : null,
-    refusal: null
+    refusal: null,
   );
 }
 
@@ -277,12 +273,7 @@ Map<String, dynamic> decodeRecord(int n, String line) {
   final lenient = _result(bytes, ParseOptions.lenient);
   final strict = _result(bytes, ParseOptions.strict);
   final re = _reencode(lenient);
-  final record = <String, dynamic>{
-    'n': n,
-    'lenient': lenient.json,
-    'strict': strict.json,
-    'reencode': re.how,
-  };
+  final record = <String, dynamic>{'n': n, 'lenient': lenient.json, 'strict': strict.json, 'reencode': re.how};
   if (re.refusal != null) record['reencode_refusal'] = re.refusal;
   if (re.info != null) {
     record['written'] = _lowerHex(re.info!);
@@ -418,13 +409,7 @@ Map<String, dynamic> buildRecord(int index, String line) {
     out.addAll(frame);
     return out;
   }
-  return {
-    'n': n,
-    'result': 'built',
-    'tnc2': _lowerHex(r.bytes!),
-    'again': decodedAgain(r.bytes!, true),
-    ...frame,
-  };
+  return {'n': n, 'result': 'built', 'tnc2': _lowerHex(r.bytes!), 'again': decodedAgain(r.bytes!, true), ...frame};
 }
 
 Future<void> main(List<String> args) async {
@@ -448,11 +433,9 @@ Future<void> main(List<String> args) async {
   final gzipOut = ZLibEncoder(gzip: true, level: 1).startChunkedConversion(_ByteSink(outFile));
   final lineSink = utf8.encoder.startChunkedConversion(gzipOut);
 
-  final input = File(inputPath)
-      .openRead()
-      .transform(ZLibDecoder(gzip: true))
-      .transform(utf8.decoder)
-      .transform(const LineSplitter());
+  final input = File(
+    inputPath,
+  ).openRead().transform(ZLibDecoder(gzip: true)).transform(utf8.decoder).transform(const LineSplitter());
   var n = 0;
   await for (final line in input) {
     if (line.isEmpty) continue;

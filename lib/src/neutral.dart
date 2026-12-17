@@ -49,11 +49,13 @@ AprsTimestamp? parseTimestamp(String text) {
   }
   m = RegExp(r'^([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})$').firstMatch(text);
   if (m != null) {
-    return AprsTimestamp('mdhm',
-        month: int.parse(m.group(1)!),
-        day: int.parse(m.group(2)!),
-        hour: int.parse(m.group(3)!),
-        minute: int.parse(m.group(4)!));
+    return AprsTimestamp(
+      'mdhm',
+      month: int.parse(m.group(1)!),
+      day: int.parse(m.group(2)!),
+      hour: int.parse(m.group(3)!),
+      minute: int.parse(m.group(4)!),
+    );
   }
   return null;
 }
@@ -77,11 +79,11 @@ Neutral _areaN(AreaObject a) {
 }
 
 Neutral _dfBearingN(DfBearing d) => {
-      'bearing_degrees': d.bearingDegrees,
-      'number': d.number,
-      'range': d.range,
-      'quality': d.quality,
-    };
+  'bearing_degrees': d.bearingDegrees,
+  'number': d.number,
+  'range': d.range,
+  'quality': d.quality,
+};
 
 Neutral _stormN(Storm s) {
   final o = <String, dynamic>{'type': s.type};
@@ -99,7 +101,7 @@ Neutral _daoN(Dao d) => {'datum': d.datum, 'precision': d.precision};
 Neutral _telemetryN(CommentTelemetry t) {
   final o = <String, dynamic>{
     'sequence': t.sequence,
-    'analog': [...t.analog]
+    'analog': [...t.analog],
   };
   _put(o, 'digital', t.digital);
   return o;
@@ -136,7 +138,7 @@ Neutral _weatherN(Weather w) {
   final extra = w.extra;
   if (extra != null && extra.isNotEmpty) {
     o['extra'] = [
-      for (final e in extra) {'letter': e.letter, 'value': e.value}
+      for (final e in extra) {'letter': e.letter, 'value': e.value},
     ];
   }
   return o;
@@ -299,7 +301,7 @@ Neutral _toNeutralLevel(AprsData d) {
   } else if (d is Capabilities) {
     if (d.capabilities.isNotEmpty) {
       o['capabilities'] = [
-        for (final c in d.capabilities) [...c]
+        for (final c in d.capabilities) [...c],
       ];
     }
   } else if (d is UserDefined) {
@@ -455,10 +457,7 @@ Weather _weatherFrom(Map<String, dynamic> w, List<ShapeFault> faults) {
       weather.extra = [
         for (final e in w['extra'] as List)
           if (e is Map)
-            ExtraWeatherField(
-              letter: e['letter']?.toString() ?? '',
-              value: e['value']?.toString() ?? '',
-            )
+            ExtraWeatherField(letter: e['letter']?.toString() ?? '', value: e['value']?.toString() ?? '')
           else
             ExtraWeatherField(),
       ];
@@ -1002,10 +1001,7 @@ AprsData _fromNeutralLevel(Map<String, dynamic> d) {
           radiusMiles: b.optNum(f, 'radius_miles', what: 'footprint') ?? 0,
         );
       }
-      data = Query(
-        queryType: b.reqStr(d, 'query_type', type, text: true),
-        footprint: fp,
-      );
+      data = Query(queryType: b.reqStr(d, 'query_type', type, text: true), footprint: fp);
       break;
     case 'capabilities':
       final capsRaw = ((d['capabilities'] is List) ? d['capabilities'] as List : const []);
@@ -1024,21 +1020,20 @@ AprsData _fromNeutralLevel(Map<String, dynamic> d) {
       final p = d['packet'];
       if (p is! Map) {
         faults.add(const ShapeFault('missing-field', 'third-party needs packet'));
-        data = ThirdParty(AprsPacket(
-          source: '',
-          destination: '',
-          information: Uint8List(0),
-          data: Unrecognized('empty'),
-        ));
+        data = ThirdParty(
+          AprsPacket(source: '', destination: '', information: Uint8List(0), data: Unrecognized('empty')),
+        );
       } else {
         final pm = p.cast<String, dynamic>();
         faults.add(const ShapeFault('missing-field', 'a third-party packet needs its fields'));
-        data = ThirdParty(AprsPacket(
-          source: pm['source']?.toString() ?? '',
-          destination: pm['destination']?.toString() ?? '',
-          information: Uint8List(0),
-          data: Unrecognized('empty'),
-        ));
+        data = ThirdParty(
+          AprsPacket(
+            source: pm['source']?.toString() ?? '',
+            destination: pm['destination']?.toString() ?? '',
+            information: Uint8List(0),
+            data: Unrecognized('empty'),
+          ),
+        );
       }
       break;
     case 'user-defined':

@@ -100,7 +100,9 @@ TelemetryReport decodeTelemetry(DecodeContext ctx, String s) {
       analog.add(null);
       analogText.add(null);
     } else if (TELEMETRY_VALUE_RE.hasMatch(v)) {
-      analog.add(double.parse(v));
+      final value = double.parse(v);
+      if (!value.isFinite) ctx.fail('invalid-telemetry');
+      analog.add(value);
       analogText.add(v);
     } else {
       ctx.fail('invalid-telemetry');
@@ -231,7 +233,8 @@ String? nmeaTime(String? value) {
 /// optional, so a number may start with its decimal point (`.30`).
 double? nmeaNumber(String? value) {
   if (value == null || !RegExp(r'^-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$').hasMatch(value)) return null;
-  return double.parse(value);
+  final number = double.parse(value);
+  return number.isFinite ? number : null;
 }
 
 final RegExp NMEA_ADDRESS_RE = RegExp(r'^(?:[A-Z0-9]{5}|P[A-Z0-9]{3,})$');
@@ -393,10 +396,7 @@ AgreloDf decodeAgrelo(DecodeContext ctx, String s) {
   // Exactly %, a bearing of 000 to 360, / and a quality digit (vectors interpretations.md).
   final m = RegExp(r'^%([0-9]{3})/([0-9])$').firstMatch(s);
   if (m == null || int.parse(m.group(1)!) > 360) return ctx.fail('invalid-agrelo-df');
-  return AgreloDf(
-    bearingDegrees: double.parse(m.group(1)!),
-    quality: double.parse(m.group(2)!),
-  );
+  return AgreloDf(bearingDegrees: double.parse(m.group(1)!), quality: double.parse(m.group(2)!));
 }
 
 /// `[`: a Maidenhead locator beacon.

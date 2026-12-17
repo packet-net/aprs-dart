@@ -161,9 +161,7 @@ List<PathEntry> _markUsed(List<_RawPath> raw) {
   for (var i = 0; i < raw.length; i++) {
     if (raw[i].marked) last = i;
   }
-  return [
-    for (var i = 0; i < raw.length; i++) PathEntry(raw[i].address, i <= last),
-  ];
+  return [for (var i = 0; i < raw.length; i++) PathEntry(raw[i].address, i <= last)];
 }
 
 /// Formats a path as TNC2 text: only the last used entry is marked with `*`. Display only, as
@@ -261,8 +259,8 @@ ParsedHeader parseAx25Frame(Uint8List frame, ParseOptions options) {
       final role = addresses.isEmpty
           ? 'destination'
           : addresses.length == 1
-              ? 'source'
-              : 'path';
+          ? 'source'
+          : 'path';
       final address = _decodeAx25Address(frame, offset, role, options, diags);
       addresses.add(address);
       offset += 7;

@@ -48,7 +48,7 @@ List<_CompiledTocall> _compile() {
   return out;
 }
 
-final Map<String, DeviceInfo?> _tocallCache = {};
+final Map<String, DeviceEntry?> _tocallCache = {};
 const int _tocallCacheLimit = 4096;
 
 /// The device a destination address (tocall) identifies, e.g. `APDW18` is Dire Wolf. The lookup is
@@ -56,17 +56,17 @@ const int _tocallCacheLimit = 4096;
 /// `APNl02` matches nothing.
 DeviceInfo? identifyTocall(String destination) {
   final call = destination.split('-')[0];
-  if (_tocallCache.containsKey(call)) return _tocallCache[call];
-  DeviceInfo? found;
+  if (_tocallCache.containsKey(call)) return _tocallCache[call]?.toInfo();
+  DeviceEntry? found;
   for (final t in _compile()) {
     if (t.regex.hasMatch(call)) {
-      found = t.entry.toInfo();
+      found = t.entry;
       break;
     }
   }
   if (_tocallCache.length >= _tocallCacheLimit) _tocallCache.clear();
   _tocallCache[call] = found;
-  return found;
+  return found?.toInfo();
 }
 
 /// The device suffix at the end of Mic-E status text, if the database knows one for this type

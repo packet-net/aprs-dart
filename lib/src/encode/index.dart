@@ -259,13 +259,7 @@ bool holdsNonFinite(Object? root) {
       continue;
     }
     if (v is QueryFootprint) {
-      stack.addAll([
-        v.latitude,
-        v.longitude,
-        v.radiusMiles,
-        v.latitudeText,
-        v.longitudeText,
-      ]);
+      stack.addAll([v.latitude, v.longitude, v.radiusMiles, v.latitudeText, v.longitudeText]);
       continue;
     }
     if (v is ThirdParty) {
@@ -273,16 +267,7 @@ bool holdsNonFinite(Object? root) {
       continue;
     }
     if (v is AprsPacket) {
-      stack.addAll([
-        v.source,
-        v.destination,
-        v.path,
-        v.data,
-        v.diagnostics,
-        v.qConstruct,
-        v.device,
-        v.thirdParty,
-      ]);
+      stack.addAll([v.source, v.destination, v.path, v.data, v.diagnostics, v.qConstruct, v.device, v.thirdParty]);
       continue;
     }
     if (v is AgreloDf) {
@@ -399,8 +384,8 @@ _Attempt _attemptOnce(AprsData data, CommentMode mode, WriteOptions options, [St
   final Object? inner = data is PositionedFields
       ? data.weather
       : data is WeatherReport
-          ? data.weather
-          : null;
+      ? data.weather
+      : null;
   for (final o in [data, inner]) {
     final why = givenTwiceReason(o);
     if (why != null) flag('value-given-twice', why);
@@ -414,12 +399,7 @@ _Attempt _attemptOnce(AprsData data, CommentMode mode, WriteOptions options, [St
       return _withCompression(encodeItem(data as ItemReport, mode));
     case 'mic-e':
       {
-        final m = encodeMicE(
-          data as MicEReport,
-          mode,
-          altitudeForm,
-          options.micEBytesFirst,
-        );
+        final m = encodeMicE(data as MicEReport, mode, altitudeForm, options.micEBytesFirst);
         return _Attempt(binary: m.text, destination: m.destination);
       }
     case 'weather':
@@ -550,31 +530,31 @@ List<AprsData> _withoutUnreadLevel(AprsData held, AprsData read) {
       h.diagnostics.any((d) => d.severity == 'error' && d.code == 'invalid-third-party')) {
     final blankData = Unrecognized('malformed');
     AprsPacket blank(AprsPacket p) => AprsPacket(
-          source: p.source,
-          destination: p.destination,
-          path: p.path,
-          information: p.information,
-          data: blankData,
-          diagnostics: [],
-          qConstruct: p.qConstruct,
-          device: p.device,
-          thirdParty: p.thirdParty,
-        );
+      source: p.source,
+      destination: p.destination,
+      path: p.path,
+      information: p.information,
+      data: blankData,
+      diagnostics: [],
+      qConstruct: p.qConstruct,
+      device: p.device,
+      thirdParty: p.thirdParty,
+    );
     return [ThirdParty(blank(h)), ThirdParty(blank(r))];
   }
   final inner = _withoutUnreadLevel(h.data, r.data);
   if (identical(inner[0], h.data) && identical(inner[1], r.data)) return [held, read];
   AprsPacket copy(AprsPacket p, AprsData d) => AprsPacket(
-        source: p.source,
-        destination: p.destination,
-        path: p.path,
-        information: p.information,
-        data: d,
-        diagnostics: p.diagnostics,
-        qConstruct: p.qConstruct,
-        device: p.device,
-        thirdParty: p.thirdParty,
-      );
+    source: p.source,
+    destination: p.destination,
+    path: p.path,
+    information: p.information,
+    data: d,
+    diagnostics: p.diagnostics,
+    qConstruct: p.qConstruct,
+    device: p.device,
+    thirdParty: p.thirdParty,
+  );
   return [ThirdParty(copy(h, inner[0])), ThirdParty(copy(r, inner[1]))];
 }
 
@@ -666,10 +646,7 @@ EncodedInformation _finish(AprsData data, _Attempt first, WriteOptions options) 
   }
   if (problems.isNotEmpty) {
     final firstProblem = firstRefusal(problems);
-    refuse(
-      firstProblem.code,
-      'it would not read back the same: ${problems.map((p) => p.text).join('; ')}',
-    );
+    refuse(firstProblem.code, 'it would not read back the same: ${problems.map((p) => p.text).join('; ')}');
   }
   // The size is the last check, on the bytes actually written: a record any other rule refuses
   // has been refused above, with that rule's code.
@@ -700,12 +677,7 @@ class PacketToEncode {
   List<Object>? path;
   AprsData data;
 
-  PacketToEncode({
-    required this.source,
-    this.destination,
-    this.path,
-    required this.data,
-  });
+  PacketToEncode({required this.source, this.destination, this.path, required this.data});
 }
 
 /// A path as entries: a string ending in `*` is a used entry, as the neutral header form writes it.
@@ -813,15 +785,18 @@ String? headerDifference(Object? read, String source, String destination, List<P
         if (d is Diagnostic) {
           rDiagnostics.add(d);
         } else if (d is Map) {
-          rDiagnostics.add(Diagnostic(
-            d['severity']?.toString() ?? 'error',
-            d['code']?.toString() ?? '',
-            d['message']?.toString() ?? '',
-          ));
+          rDiagnostics.add(
+            Diagnostic(
+              d['severity']?.toString() ?? 'error',
+              d['code']?.toString() ?? '',
+              d['message']?.toString() ?? '',
+            ),
+          );
         } else if (d is String) {
           final colon = d.indexOf(':');
           rDiagnostics.add(
-              colon < 0 ? Diagnostic('error', d, d) : Diagnostic(d.substring(0, colon), d.substring(colon + 1), d));
+            colon < 0 ? Diagnostic('error', d, d) : Diagnostic(d.substring(0, colon), d.substring(colon + 1), d),
+          );
         }
       }
     }
@@ -832,7 +807,7 @@ String? headerDifference(Object? read, String source, String destination, List<P
     final rawPath = d.path as List;
     rPath = [
       for (final e in rawPath)
-        e is PathEntry ? e : PathEntry((e as dynamic).address as String, (e as dynamic).used == true)
+        e is PathEntry ? e : PathEntry((e as dynamic).address as String, (e as dynamic).used == true),
     ];
     final rawDiags = d.diagnostics as List;
     rDiagnostics = [for (final e in rawDiags) e as Diagnostic];
@@ -847,8 +822,10 @@ String? headerDifference(Object? read, String source, String destination, List<P
       return 'the path entry ${jsonEncode(_pathText(given))} would read back as ${jsonEncode(_pathText(got))}';
     }
   }
-  final bad =
-      rDiagnostics.where((d) => !(destination == '' && d.code == 'empty-destination')).map(formatDiagnostic).toList();
+  final bad = rDiagnostics
+      .where((d) => !(destination == '' && d.code == 'empty-destination'))
+      .map(formatDiagnostic)
+      .toList();
   if (bad.isNotEmpty) return 'the header would read back with ${bad.join(', ')}';
   return null;
 }

@@ -235,8 +235,10 @@ String encodeTelemetryReport(TelemetryReport d) {
   if (sequence == null) {
     flag('missing-field', 'a telemetry report has a sequence');
   } else if (sequence != 'MIC' && (!_telemetrySequenceRe.hasMatch(sequence) || sequence.startsWith('MIC'))) {
-    flag('malformed',
-        'a telemetry sequence is letters and digits, or MIC itself; one that starts with MIC is not written');
+    flag(
+      'malformed',
+      'a telemetry sequence is letters and digits, or MIC itself; one that starts with MIC is not written',
+    );
   }
   final seqText = sequence ?? '';
   if (seqText == 'MIC' && d.analog.isNotEmpty && d.analog[0] == null) {
@@ -322,10 +324,7 @@ String encodeQuery(Query d) {
   final f = d.footprint;
   if (f != null) {
     if (!(f.latitude >= -90 && f.latitude <= 90) || !(f.longitude >= -180 && f.longitude <= 180)) {
-      flag(
-        numberFault(!f.latitude.isFinite ? f.latitude : f.longitude),
-        'the footprint is out of range',
-      );
+      flag(numberFault(!f.latitude.isFinite ? f.latitude : f.longitude), 'the footprint is out of range');
     }
     // Each value as sent, a leading space or its absence included, when that is the value (vectors
     // rulings, E1); otherwise one that is not negative, 0 included, after a space (APRS12c ch. 15;
@@ -363,12 +362,16 @@ String encodeCapabilities(Capabilities d) {
     }
     final value = c.length > 1 ? c[1] : '';
     if (value.contains(',') || _controlRe.hasMatch(value)) {
-      flag('invalid-character',
-          'a capability value has no comma or control character, and does not start or end with a space');
+      flag(
+        'invalid-character',
+        'a capability value has no comma or control character, and does not start or end with a space',
+      );
     }
     if (value.startsWith(' ') || value.endsWith(' ')) {
-      flag('padding-space',
-          'a capability value has no comma or control character, and does not start or end with a space');
+      flag(
+        'padding-space',
+        'a capability value has no comma or control character, and does not start or end with a space',
+      );
     }
     items.add('$token=$value');
   }
@@ -435,7 +438,8 @@ void checkThirdPartyHeader(ThirdParty d) {
 /// The third-party header and the encapsulated packet's information field.
 String encodeThirdParty(ThirdParty d, String innerInfo) {
   final p = d.packet;
-  final header =
-      p.path.isNotEmpty ? '${p.source}>${p.destination},${formatPath(p.path)}' : '${p.source}>${p.destination}';
+  final header = p.path.isNotEmpty
+      ? '${p.source}>${p.destination},${formatPath(p.path)}'
+      : '${p.source}>${p.destination}';
   return '}$header:$innerInfo';
 }

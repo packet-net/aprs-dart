@@ -50,12 +50,9 @@ void main() {
     });
 
     test('builds a compressed position with an overlay', () {
-      final packet = Aprs.from('M0LTE')
-          .position(51.45, -0.98)
-          .symbol(withOverlay(Symbols.gateway, 'I'))
-          .compressed()
-          .comment('IGate')
-          .build();
+      final packet = Aprs.from(
+        'M0LTE',
+      ).position(51.45, -0.98).symbol(withOverlay(Symbols.gateway, 'I')).compressed().comment('IGate').build();
       final back = decodeTnc2(packet.toTnc2());
       final d = back.data as PositionReport;
       expect(d.compressed, isTrue);
@@ -94,54 +91,63 @@ void main() {
         Aprs.from('M0LTE').item('AID #2', 49.05833333333333, -72.02916666666667).symbol('/A').killed().toTnc2(),
         'M0LTE>APZ001:)AID #2_4903.50N/07201.75WA',
       );
-      expect(Aprs.from('M0LTE').message('WU2Z', 'Testing').messageId('003').toTnc2(),
-          'M0LTE>APZ001::WU2Z     :Testing{003');
-      expect(Aprs.from('M0LTE').message('WU2Z', 'Hello').messageId(12).replyAck('34').toTnc2(),
-          'M0LTE>APZ001::WU2Z     :Hello{12}34');
+      expect(
+        Aprs.from('M0LTE').message('WU2Z', 'Testing').messageId('003').toTnc2(),
+        'M0LTE>APZ001::WU2Z     :Testing{003',
+      );
+      expect(
+        Aprs.from('M0LTE').message('WU2Z', 'Hello').messageId(12).replyAck('34').toTnc2(),
+        'M0LTE>APZ001::WU2Z     :Hello{12}34',
+      );
       expect(Aprs.from('M0LTE').ack('KB2ICI-14', '003').toTnc2(), 'M0LTE>APZ001::KB2ICI-14:ack003');
       expect(Aprs.from('M0LTE').reject('KB2ICI-14', '003').toTnc2(), 'M0LTE>APZ001::KB2ICI-14:rej003');
       expect(
-        Aprs.from('M0LTE')
-            .status('Net Control Center')
-            .timestamp(AprsTimestamp('dhm-zulu', day: 9, hour: 23, minute: 45))
-            .toTnc2(),
+        Aprs.from(
+          'M0LTE',
+        ).status('Net Control Center').timestamp(AprsTimestamp('dhm-zulu', day: 9, hour: 23, minute: 45)).toTnc2(),
         'M0LTE>APZ001:>092345zNet Control Center',
       );
-      expect(Aprs.from('M0LTE').status('My house').locator('io91sx', Symbols.house).toTnc2(),
-          'M0LTE>APZ001:>IO91SX/- My house');
+      expect(
+        Aprs.from('M0LTE').status('My house').locator('io91sx', Symbols.house).toTnc2(),
+        'M0LTE>APZ001:>IO91SX/- My house',
+      );
       expect(
         Aprs.from('M0LTE')
             .weatherAt(
-              WeatherInput(
-                windDirectionDegrees: 220,
-                windSpeedMph: 4,
-                windGustMph: 5,
-                temperatureF: 77,
-              ),
+              WeatherInput(windDirectionDegrees: 220, windSpeedMph: 4, windGustMph: 5, temperatureF: 77),
               49.05833333333333,
               -72.02916666666667,
             )
             .toTnc2(),
         'M0LTE>APZ001:!4903.50N/07201.75W_220/004g005t077',
       );
-      expect(Aprs.from('M0LTE').telemetry(5, [199, 0, 255, 73, 123], '01101001').toTnc2(),
-          'M0LTE>APZ001:T#005,199,000,255,073,123,01101001');
       expect(
-          Aprs.from('M0LTE').telemetryNames(['Battery', 'Temp']).toTnc2(), 'M0LTE>APZ001::M0LTE    :PARM.Battery,Temp');
+        Aprs.from('M0LTE').telemetry(5, [199, 0, 255, 73, 123], '01101001').toTnc2(),
+        'M0LTE>APZ001:T#005,199,000,255,073,123,01101001',
+      );
+      expect(
+        Aprs.from('M0LTE').telemetryNames(['Battery', 'Temp']).toTnc2(),
+        'M0LTE>APZ001::M0LTE    :PARM.Battery,Temp',
+      );
       expect(Aprs.from('M0LTE').bulletin('1', 'Net tonight at 8').toTnc2(), 'M0LTE>APZ001::BLN1     :Net tonight at 8');
     });
 
     test('refuses what the spec does not allow', () {
       expect(_codeOf(() => Aprs.from('M0LTE').message('N0CALL', 'x' * 68).build()), 'too-long');
-      expect(_codeOf(() => Aprs.from('M0LTE').position(51, 0).symbol('/>').comment('/A=001234').build()),
-          'text-reads-as-field');
       expect(
-          _codeOf(() => Aprs.from('M0LTE')
+        _codeOf(() => Aprs.from('M0LTE').position(51, 0).symbol('/>').comment('/A=001234').build()),
+        'text-reads-as-field',
+      );
+      expect(
+        _codeOf(
+          () => Aprs.from('M0LTE')
               .object('OR4F ', 51, 2)
               .symbol('/>')
               .timestamp(AprsTimestamp('dhm-zulu', day: 1, hour: 2, minute: 3))
-              .build()),
-          'padding-space');
+              .build(),
+        ),
+        'padding-space',
+      );
       expect(_codeOf(() => Aprs.from('M0LTE').position(91, 0).symbol('/>').build()), 'value-out-of-range');
     });
 
@@ -178,8 +184,10 @@ void main() {
   group('options and diagnostics', () {
     test('tolerates each tolerable code on its own', () {
       const line = 'N1EOE>APN391:!4216.95n/07243.20w#';
-      expect(decodeTnc2(line).diagnostics.map(formatDiagnostic).toList(),
-          ['warning:lowercase-hemisphere', 'warning:lowercase-hemisphere']);
+      expect(decodeTnc2(line).diagnostics.map(formatDiagnostic).toList(), [
+        'warning:lowercase-hemisphere',
+        'warning:lowercase-hemisphere',
+      ]);
       expect(decodeTnc2(line, ParseOptions.strict).data.type, 'unrecognized');
       expect(decodeTnc2(line, ParseOptions.strict.withCode('lowercase-hemisphere')).data.type, 'position');
       expect(decodeTnc2(line, ParseOptions.lenient.without('lowercase-hemisphere')).data.type, 'unrecognized');
@@ -222,7 +230,13 @@ void main() {
     });
 
     test('round-trips a frame through the encoder', () {
-      final frame = encodeAx25(PacketToEncode(source: 'M0LTE', path: ['WIDE1-1'], data: StatusReport(text: 'x')));
+      final frame = encodeAx25(
+        PacketToEncode(
+          source: 'M0LTE',
+          path: ['WIDE1-1'],
+          data: StatusReport(text: 'x'),
+        ),
+      );
       expect(decodeAx25(frame).path.single.address, 'WIDE1-1');
       expect(decodeAx25(frame).path.single.used, isFalse);
     });
@@ -241,17 +255,17 @@ void main() {
 
     test('refuses a comment with no checksum to end the sentence, and fields the sentence does not say', () {
       expect(
-          _codeOf(() =>
-              encodeInformation(NmeaSentence(sentence: 'GPGLL,2554.459,N,08020.187,W,154027.281,A', comment: 'x'))),
-          'invalid-nmea');
+        _codeOf(
+          () => encodeInformation(NmeaSentence(sentence: 'GPGLL,2554.459,N,08020.187,W,154027.281,A', comment: 'x')),
+        ),
+        'invalid-nmea',
+      );
       expect(
-          _codeOf(() => encodeInformation(NmeaSentence(
-                sentence: rmc,
-                hasChecksum: true,
-                latitude: 10,
-                longitude: -85.454725,
-              ))),
-          'invalid-nmea');
+        _codeOf(
+          () => encodeInformation(NmeaSentence(sentence: rmc, hasChecksum: true, latitude: 10, longitude: -85.454725)),
+        ),
+        'invalid-nmea',
+      );
     });
   });
 }

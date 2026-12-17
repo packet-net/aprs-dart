@@ -14,6 +14,8 @@ Conforms to [aprs-vectors](https://github.com/packet-net/aprs-vectors) 1.4: ever
 
 ## Install
 
+Dart 3.8 or later.
+
 ```sh
 dart pub add aprs
 ```
@@ -166,7 +168,7 @@ An `AprsEncodeError` carries a `code`, one of a short list of reasons (`refusalM
 
 ## Writing out a received packet
 
-A decoded packet keeps the information field as received. `packetToTnc2(packet)` and `packetToTnc2Bytes(packet)` give the TNC2 line, and `packetToAx25(packet)` the AX.25 UI frame. These pass the information field through as it stands and are not encoders, so they make no size check; the header they write is judged and read back like any other. `hasErrors` and `hasWarnings` summarise the diagnostics, and `phgValues` turns a PHG's codes into watts, feet, dB and degrees.
+A decoded packet keeps the information field as received. `packetToTnc2(packet)` and `packetToTnc2Bytes(packet)` give the TNC2 line, and `packetToAx25(packet)` the AX.25 UI frame. `packetToTnc2` returns text, so for a leniently decoded packet whose information field is not valid UTF-8 it refuses `tnc2-cannot-carry`; use `packetToTnc2Bytes` for those. These pass the information field through as it stands and are not encoders, so they make no size check; the header they write is judged and read back like any other. `hasErrors` and `hasWarnings` summarise the diagnostics, and `phgValues` turns a PHG's codes into watts, feet, dB and degrees.
 
 ```dart
 final packet = decodeTnc2('N1EOE>APN391,N1NCI-3*,WIDE2-1:!4216.95N/07243.20W#PHG6230 Easthampton MA');
@@ -180,7 +182,7 @@ if (packet.data is PositionReport) {
 
 ## Symbols and device identification
 
-Every symbol the APRS symbol tables define is available by name, with its description. Symbols in the alternate table can carry an overlay character.
+Every symbol the APRS symbol tables define is available by name, with its description. Alternate-table symbols that the tables mark as taking an overlay can carry an overlay character.
 
 ```dart
 print(Symbols.car); // />

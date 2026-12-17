@@ -120,8 +120,8 @@ num coordinate(num value, Map<String, dynamic> level, bool latitude) {
   final perMinute = precision == 'thousandths'
       ? 1000
       : precision == 'base91'
-          ? 9100
-          : 100;
+      ? 9100
+      : 100;
   final degrees = jsFloor(abs + 1e-9);
   final minutes = math.max<num>(0, (abs - degrees) * 60);
   final rounded = degrees + nearest(minutes * perMinute) / perMinute / 60;
@@ -223,12 +223,14 @@ _ReadsBack _readsBackAs(List<String> path, num v, Map<String, dynamic> level, Ap
         return _rounded(nearest(v));
       case 'speed_knots':
         return _rounded(
-            level['compressed'] == true ? math.pow(1.08, nearest(math.log(v + 1) / math.log(1.08))) - 1 : nearest(v));
+          level['compressed'] == true ? math.pow(1.08, nearest(math.log(v + 1) / math.log(1.08))) - 1 : nearest(v),
+        );
       case 'altitude_feet':
         return _rounded(altitude(v, level, levelData));
       case 'range_miles':
         return _rounded(
-            level['compressed'] == true ? 2 * math.pow(1.08, nearest(math.log(v / 2) / math.log(1.08))) : nearest(v));
+          level['compressed'] == true ? 2 * math.pow(1.08, nearest(math.log(v / 2) / math.log(1.08))) : nearest(v),
+        );
       default:
         return _exactly(v);
     }
@@ -268,7 +270,7 @@ Map<String, dynamic> _asMap(Object? v) {
 /// Compares `want` with `got` at `path`, which is relative to the level they are in.
 void _walk(Object? want, Object? got, List<String> path, _Level level, List<Problem> out) {
   String name([String? extra]) {
-    final parts = <String>[...path, if (extra != null) extra];
+    final parts = <String>[...path, ?extra];
     final n = level.prefix + parts.join('.');
     return n.isEmpty ? 'the data' : n;
   }
@@ -281,10 +283,12 @@ void _walk(Object? want, Object? got, List<String> path, _Level level, List<Prob
     }
     final expected = _readsBackAs(path, want, level.got, level.data);
     if (!(expected.within ? sameNumber(expected.value, got) : expected.value == got)) {
-      out.add(problem(
-        level.got['type'] == 'nmea' ? 'invalid-nmea' : 'does-not-read-back',
-        '${name()} would read back as ${numberString(got)}, not ${numberString(expected.value)}',
-      ));
+      out.add(
+        problem(
+          level.got['type'] == 'nmea' ? 'invalid-nmea' : 'does-not-read-back',
+          '${name()} would read back as ${numberString(got)}, not ${numberString(expected.value)}',
+        ),
+      );
     }
     return;
   }
@@ -299,10 +303,7 @@ void _walk(Object? want, Object? got, List<String> path, _Level level, List<Prob
     return;
   }
   if (want is Map && got is Map) {
-    final keys = <String>{
-      ...want.keys.map((k) => k.toString()),
-      ...got.keys.map((k) => k.toString()),
-    };
+    final keys = <String>{...want.keys.map((k) => k.toString()), ...got.keys.map((k) => k.toString())};
     for (final k in keys) {
       if (k == 'diagnostics' && path.length == 1 && path[0] == 'packet') {
         _innerDiagnostics(want[k], got[k], name(k), out);
@@ -310,21 +311,17 @@ void _walk(Object? want, Object? got, List<String> path, _Level level, List<Prob
         if (_valueTheFormMustCarry(k, want, got, path, level)) continue;
         out.add(problem('text-reads-as-field', '${name(k)} would appear'));
       } else if (!got.containsKey(k)) {
-        out.add(problem(
-          _freeTextFields.contains(k) ? 'text-reads-as-field' : 'does-not-read-back',
-          '${name(k)} would be lost',
-        ));
+        out.add(
+          problem(
+            _freeTextFields.contains(k) ? 'text-reads-as-field' : 'does-not-read-back',
+            '${name(k)} would be lost',
+          ),
+        );
       } else if (k == 'data' && path.length == 1 && path[0] == 'packet' && want[k] is Map && got[k] is Map) {
         // A third-party packet's inner data is a level of its own, with its own form to read.
         final d = level.data;
         final inner = d is ThirdParty ? d.packet.data : null;
-        _walk(
-          want[k],
-          got[k],
-          const [],
-          _Level(_asMap(got[k]), inner, '${level.prefix}packet.data.'),
-          out,
-        );
+        _walk(want[k], got[k], const [], _Level(_asMap(got[k]), inner, '${level.prefix}packet.data.'), out);
       } else {
         _walk(want[k], got[k], [...path, k], level, out);
       }
@@ -332,10 +329,7 @@ void _walk(Object? want, Object? got, List<String> path, _Level level, List<Prob
     return;
   }
   if (want != got) {
-    out.add(problem(
-      'text-reads-as-field',
-      '${name()} would read back as ${jsonEncode(got)}, not ${jsonEncode(want)}',
-    ));
+    out.add(problem('text-reads-as-field', '${name()} would read back as ${jsonEncode(got)}, not ${jsonEncode(want)}'));
   }
 }
 
@@ -359,13 +353,7 @@ void _innerDiagnostics(Object? want, Object? got, String name, List<Problem> out
 }
 
 /// Allowance (2): a value the form must carry where the data leaves it out. Only at the top of a level.
-bool _valueTheFormMustCarry(
-  String key,
-  Map want,
-  Map got,
-  List<String> path,
-  _Level level,
-) {
+bool _valueTheFormMustCarry(String key, Map want, Map got, List<String> path, _Level level) {
   if (path.isNotEmpty) return false;
   switch (level.got['type']) {
     case 'nmea':

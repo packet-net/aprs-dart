@@ -6,9 +6,7 @@ import 'types.dart';
 
 export 'symbols_data.dart' show Symbols;
 
-final Map<String, String> _byText = {
-  for (final e in namedSymbols.entries) '${e.value.table}${e.value.code}': e.key,
-};
+final Map<String, String> _byText = {for (final e in namedSymbols.entries) '${e.value.table}${e.value.code}': e.key};
 
 bool _isOverlayChar(String c) =>
     c.length == 1 &&
