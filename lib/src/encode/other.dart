@@ -4,6 +4,7 @@
 import 'dart:convert';
 
 import '../bytes.dart';
+import '../js_number.dart';
 import '../decode/message.dart';
 import '../decode/other.dart';
 import '../header.dart';
@@ -143,11 +144,7 @@ bool _textNumberEquals(String text, num v) {
   return n != null && n == v;
 }
 
-num? _numberFromText(String text) {
-  final s = text.trim();
-  if (s.isEmpty) return 0;
-  return num.tryParse(s);
-}
+num? _numberFromText(String text) => jsNumberParse(text);
 
 String encodeTelemetryBits(TelemetryBits d) {
   if (!RegExp(r'^[01]{8}$').hasMatch(d.bits)) {

@@ -54,7 +54,7 @@ dynamic parseJson(String line) {
     }
     out.write(c);
   }
-  Object? revive(Object? v) {
+  Object? reviveValue(Object? v) {
     if (v is String && v.startsWith(mark)) {
       switch (v.substring(mark.length)) {
         case 'NaN':
@@ -65,12 +65,34 @@ dynamic parseJson(String line) {
           return double.negativeInfinity;
       }
     }
-    if (v is List) return [for (final x in v) revive(x)];
-    if (v is Map) return {for (final e in v.entries) e.key.toString(): revive(e.value)};
     return v;
   }
 
-  return revive(jsonDecode(out.toString()));
+  final root = jsonDecode(out.toString());
+  final stack = <Object>[root as Object];
+  while (stack.isNotEmpty) {
+    final v = stack.removeLast();
+    if (v is List) {
+      for (var i = 0; i < v.length; i++) {
+        final x = v[i];
+        if (x is String) {
+          v[i] = reviveValue(x);
+        } else if (x is List || x is Map) {
+          stack.add(x as Object);
+        }
+      }
+    } else if (v is Map) {
+      for (final k in v.keys.toList()) {
+        final x = v[k];
+        if (x is String) {
+          v[k] = reviveValue(x);
+        } else if (x is List || x is Map) {
+          stack.add(x as Object);
+        }
+      }
+    }
+  }
+  return root;
 }
 
 String _lowerHex(Uint8List bytes) {
@@ -313,18 +335,23 @@ void _dropEmptyStrings(Object? root) {
   }
 }
 
-/// Keys `a` holds that `b` does not, as paths.
+/// Keys `a` holds that `b` does not, as paths. Walked with an explicit stack, so deeply nested
+/// data does not overflow the call stack.
 List<String> _lostKeys(Object? a, Object? b, [List<String>? out]) {
   final result = out ?? <String>[];
-  void walk(Object? x, Object? y, String path, Map? parent) {
+  final stack = <(Object?, Object?, String)>[(a, b, '')];
+  while (stack.isNotEmpty) {
+    final (x, y, path) = stack.removeLast();
     if (x is List) {
       if (y is List) {
-        for (var i = 0; i < x.length; i++) {
-          walk(x[i], i < y.length ? y[i] : null, '$path[$i]', null);
+        for (var i = x.length - 1; i >= 0; i--) {
+          stack.add((x[i], i < y.length ? y[i] : null, '$path[$i]'));
         }
       }
     } else if (x is Map) {
-      for (final k in x.keys) {
+      final keys = x.keys.toList();
+      for (var j = keys.length - 1; j >= 0; j--) {
+        final k = keys[j];
         final ks = k.toString();
         if (ks == 'message_id' && (x['type'] == 'ack' || x['type'] == 'reject')) continue;
         if (ks == 'analog' && x['type'] == 'telemetry' && x[ks] is List && (x[ks] as List).isEmpty) continue;
@@ -334,13 +361,11 @@ List<String> _lostKeys(Object? a, Object? b, [List<String>? out]) {
         if (y is! Map || !y.containsKey(ks)) {
           result.add(p);
         } else {
-          walk(x[ks], y[ks], p, x);
+          stack.add((x[ks], y[ks], p));
         }
       }
     }
   }
-
-  walk(a, b, '', null);
   return result;
 }
 

@@ -381,6 +381,12 @@ _Attempt _attemptOnce(AprsData data, CommentMode mode, WriteOptions options, [St
   for (final e in pendingShapeFaults(data)) {
     flag(e.code, e.message);
   }
+  // An undecoded value whose neutral form was malformed (missing or non-string type) reports the
+  // shape fault itself, as the reference encoder does before refusing undecoded data.
+  if (data is Unrecognized && data.shapeFaults.isNotEmpty) {
+    final f = data.shapeFaults.first;
+    refuse(f.code, f.message);
+  }
   final Object? inner = data is PositionedFields
       ? data.weather
       : data is WeatherReport
@@ -496,6 +502,26 @@ _Attempt _attemptOnce(AprsData data, CommentMode mode, WriteOptions options, [St
   return refuse('not-encodable', 'there is no data of type ${data.type}');
 }
 
+/// Deep equality of neutral values, tolerating non-finite numbers (JSON encoding would throw).
+bool _neutralEquals(Object? a, Object? b) {
+  if (a is num && b is num) return a == b;
+  if (a is List && b is List) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!_neutralEquals(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  if (a is Map && b is Map) {
+    if (a.length != b.length) return false;
+    for (final k in a.keys) {
+      if (!b.containsKey(k) || !_neutralEquals(a[k], b[k])) return false;
+    }
+    return true;
+  }
+  return a == b;
+}
+
 /// Whether an information field, read under the destination it is written with, reads as the data
 /// it is held with, for every kind of data. This refuses a held packet whose data, header or
 /// information bytes no longer agree: a position whose latitude was changed, status text changed, an
@@ -513,7 +539,7 @@ bool readsAsHeld(Uint8List information, String destinationWritten, AprsData held
   final read = pair[1];
   // Data decoded from these bytes reads back exactly as held, whatever form the report is in (a
   // compressed report's range or wind in whole units in its comment is not rounded to cs steps).
-  if (jsonEncode(toNeutralData(read)) == jsonEncode(toNeutralData(data))) return true;
+  if (_neutralEquals(toNeutralData(read), toNeutralData(data))) return true;
   // Data a program made (a Mic-E report whose latitude lies between steps) reads back by the read-back's own allowances.
   return sameData(data, read);
 }

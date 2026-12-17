@@ -90,7 +90,10 @@ num coordinate(num value, Map<String, dynamic> level, bool latitude) {
   if (level['compressed'] == true) {
     const max = 91 * 91 * 91 * 91 - 1;
     final scale = latitude ? 380926 : 190463;
-    final steps = math.min(max, math.max(0, nearest(scale * (latitude ? 90 - value : 180 + value))));
+    final steps = math.min(
+      max,
+      math.max(0, nearest(scale * (latitude ? 90.0 - value.toDouble() : 180.0 + value.toDouble()))),
+    );
     return latitude ? 90 - steps / scale : -180 + steps / scale;
   }
   final negative = _isNegative(value);
@@ -130,16 +133,17 @@ num coordinate(num value, Map<String, dynamic> level, bool latitude) {
 
 /// A GGA altitude in the cs bytes: 1.002^cs feet, the nearest value they hold (1 foot for 1 foot or less), and whether that is exact.
 ({num value, bool exact}) csAltitude(num feet) {
-  final v = feet <= 1 ? 0 : nearest(math.log(feet) / math.log(1.002));
+  final feetValue = feet.toDouble();
+  final v = feetValue <= 1 ? 0 : nearest(math.log(feetValue) / math.log(1.002));
   final value = math.pow(1.002, v);
-  return (value: value, exact: (value - feet).abs() <= 1e-9 * feet.abs());
+  return (value: value, exact: (value - feetValue).abs() <= 1e-9 * feetValue.abs());
 }
 
 num altitude(num feet, Map<String, dynamic> level, AprsData? levelData) {
   if (level['type'] == 'mic-e') {
     // In a /A= whole feet; in the Mic-E bytes whole metres, compared in feet.
     if (levelData is MicEReport && levelData.altitudeInComment) return nearest(feet);
-    return nearest(feet * METRES_PER_FOOT) / METRES_PER_FOOT;
+    return nearest(feet.toDouble() * METRES_PER_FOOT) / METRES_PER_FOOT;
   }
   final comp = level['compression'];
   final source = comp is Map ? comp['source'] : null;
@@ -154,11 +158,12 @@ num altitude(num feet, Map<String, dynamic> level, AprsData? levelData) {
 }
 
 num snowfall(num inches) {
-  final hundredths = nearest(inches * 100);
+  final v = inches.toDouble();
+  final hundredths = nearest(v * 100);
   if (hundredths < 100) return hundredths / 100;
-  final tenths = nearest(inches * 10);
+  final tenths = nearest(v * 10);
   if (tenths < 100) return tenths / 10;
-  return nearest(inches);
+  return nearest(v);
 }
 
 num weatherValue(String key, num v, Map<String, dynamic> level) {
@@ -166,21 +171,21 @@ num weatherValue(String key, num v, Map<String, dynamic> level) {
   switch (key) {
     case 'wind_direction_degrees':
       // In the cs bytes: 4-degree steps, and north reads back as 0.
-      return compressed ? (jsRemainder(nearest(v / 4), 90) * 4) : nearest(v);
+      return compressed ? (jsRemainder(nearest(v.toDouble() / 4), 90) * 4) : nearest(v.toDouble());
     case 'wind_speed_mph':
       return compressed
-          ? (math.pow(1.08, nearest(math.log(v / KNOTS_TO_MPH + 1) / math.log(1.08))) - 1) * KNOTS_TO_MPH
-          : nearest(v);
+          ? (math.pow(1.08, nearest(math.log(v.toDouble() / KNOTS_TO_MPH + 1) / math.log(1.08))) - 1) * KNOTS_TO_MPH
+          : nearest(v.toDouble());
     case 'rain_1h_in':
     case 'rain_24h_in':
     case 'rain_midnight_in':
-      return nearest(v * 100) / 100;
+      return nearest(v.toDouble() * 100) / 100;
     case 'pressure_mbar':
-      return nearest(v * 10) / 10;
+      return nearest(v.toDouble() * 10) / 10;
     case 'snow_24h_in':
-      return snowfall(v);
+      return snowfall(v.toDouble());
     default:
-      return nearest(v);
+      return nearest(v.toDouble());
   }
 }
 
@@ -217,19 +222,23 @@ _ReadsBack _readsBackAs(List<String> path, num v, Map<String, dynamic> level, Ap
       case 'course_degrees':
         // In the cs bytes: 4-degree steps, and north reads back as 360.
         if (level['compressed'] == true) {
-          final c = jsRemainder(nearest(v / 4), 90) * 4;
+          final c = jsRemainder(nearest(v.toDouble() / 4), 90) * 4;
           return _rounded(c == 0 ? 360 : c);
         }
-        return _rounded(nearest(v));
+        return _rounded(nearest(v.toDouble()));
       case 'speed_knots':
         return _rounded(
-          level['compressed'] == true ? math.pow(1.08, nearest(math.log(v + 1) / math.log(1.08))) - 1 : nearest(v),
+          level['compressed'] == true
+              ? math.pow(1.08, nearest(math.log(v.toDouble() + 1) / math.log(1.08))) - 1
+              : nearest(v.toDouble()),
         );
       case 'altitude_feet':
         return _rounded(altitude(v, level, levelData));
       case 'range_miles':
         return _rounded(
-          level['compressed'] == true ? 2 * math.pow(1.08, nearest(math.log(v / 2) / math.log(1.08))) : nearest(v),
+          level['compressed'] == true
+              ? 2 * math.pow(1.08, nearest(math.log(v.toDouble() / 2) / math.log(1.08)))
+              : nearest(v.toDouble()),
         );
       default:
         return _exactly(v);
@@ -241,7 +250,7 @@ _ReadsBack _readsBackAs(List<String> path, num v, Map<String, dynamic> level, Ap
   if (positioned && path.length > 1 && path[0] == 'frequency' && path[1] == 'mhz') {
     final freq = level['frequency'];
     final resolution = (freq is Map && freq['ten_khz_resolution'] == true) ? 100 : 1000;
-    return _rounded(nearest(v * resolution) / resolution);
+    return _rounded(nearest(v.toDouble() * resolution) / resolution);
   }
   return _exactly(v);
 }

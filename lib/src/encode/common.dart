@@ -236,7 +236,7 @@ num jsCharCodeAt(String s, int i) {
 }
 
 /// A whole number in the JavaScript `Number.isInteger` sense.
-bool isWholeNumber(num v) => v.isFinite && v == v.truncate();
+bool isWholeNumber(num v) => v.isFinite && v == v.truncateToDouble();
 
 String pad(num n, int width) {
   return numberString(n).padLeft(width, '0');

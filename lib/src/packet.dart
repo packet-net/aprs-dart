@@ -54,9 +54,9 @@ class PhgValues {
 /// The power, height, gain and directivity a PHG's codes stand for (APRS12c ch. 7).
 PhgValues phgValues(Phg phg) {
   return PhgValues(
-    powerWatts: phg.power * phg.power,
+    powerWatts: phg.power.toDouble() * phg.power.toDouble(),
     heightFeet: 10.0 * math.pow(2.0, phg.height.toDouble()),
     gainDb: phg.gain,
-    directivityDegrees: phg.directivity == 0 ? null : phg.directivity * 45,
+    directivityDegrees: phg.directivity == 0 ? null : phg.directivity.toDouble() * 45,
   );
 }

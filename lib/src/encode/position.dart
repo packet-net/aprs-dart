@@ -182,8 +182,8 @@ _PositionText _compressedPosition(PositionedFields f, String? cs, CompressionTyp
     table = fromCharCode(jsCharCodeAt(table, 0) + 49); // 0-9 -> a-j
   }
   const max = 91 * 91 * 91 * 91 - 1;
-  final y = math.min(max, math.max(0, nearest(380926 * (90 - f.latitude))));
-  final x = math.min(max, math.max(0, nearest(190463 * (180 + f.longitude))));
+  final y = math.min(max, math.max(0, nearest(380926.0 * (90.0 - f.latitude.toDouble()))));
+  final x = math.min(max, math.max(0, nearest(190463.0 * (180.0 + f.longitude.toDouble()))));
   final tail = cs == null ? ' sT' : cs + _typeByte(compression ?? DEFAULT_COMPRESSION);
   final mode = _digitsMode(f);
   return _PositionText(
@@ -203,10 +203,10 @@ class _GgaAltitude {
 /// or below), and whether that is exact. When it is not, a `/A=` altitude carries it and wins.
 _GgaAltitude _ggaAltitude(num feet) {
   if (!feet.isFinite) flag('not-a-number', 'altitude is not a number');
-  final v = feet <= 1 ? 0 : nearest(math.log(feet) / math.log(1.002));
+  final v = feet <= 1 ? 0 : nearest(math.log(feet.toDouble()) / math.log(1.002));
   if (v > 91 * 91 - 1) flag('value-out-of-range', 'altitude is too high for the compressed format');
   final cs = fromCharCode(jsFloor(v / 91) + 33) + fromCharCode(jsRemainder(v, 91) + 33);
-  return _GgaAltitude(cs, (math.pow(1.002, v) - feet).abs() <= 1e-9 * feet.toDouble().abs());
+  return _GgaAltitude(cs, (math.pow(1.002, v) - feet.toDouble()).abs() <= 1e-9 * feet.toDouble().abs());
 }
 
 /// A course or wind direction in the cs bytes: 4 degree steps, rounded to the nearest (halves away
@@ -224,7 +224,7 @@ String compressedSpeed(num knots, String what) {
   } else if (!(knots > -1)) {
     flag(numberFault(knots), '$what has no compressed form');
   }
-  final s = nearest(math.log(knots + 1) / math.log(1.08));
+  final s = nearest(math.log(knots.toDouble() + 1) / math.log(1.08));
   if (s < 0) flag('value-out-of-range', '$what is negative');
   if (s > 90) flag('value-out-of-range', '$what is too high for the compressed format');
   return fromCharCode(s + 33);
@@ -238,7 +238,7 @@ String compressedRange(num miles) {
   } else if (!(miles > 0)) {
     flag(numberFault(miles), 'a compressed range is at least 2 miles');
   }
-  final s = nearest(math.log(miles / 2) / math.log(1.08));
+  final s = nearest(math.log(miles.toDouble() / 2) / math.log(1.08));
   if (s < 0) flag('value-out-of-range', 'a compressed range is at least 2 miles');
   if (s > 90) flag('value-out-of-range', 'range is out of range for the compressed format');
   return '{${fromCharCode(s + 33)}';
@@ -275,11 +275,12 @@ String altitudeText(num given) {
 
 String frequencyText(VoiceFrequency f) {
   final mhz = f.mhz;
-  if (!(mhz >= 0)) flag(numberFault(mhz), 'the frequency is negative');
+  final mhzValue = mhz.toDouble();
+  if (!(mhzValue >= 0)) flag(numberFault(mhz), 'the frequency is negative');
   String whole3;
   String fraction;
   final resolution = f.tenKhzResolution ? 100 : 1000;
-  final scaled = nearest(mhz * resolution);
+  final scaled = nearest(mhzValue * resolution);
   final intPart = jsFloor(scaled / resolution);
   final fracPart = jsRemainder(scaled, resolution);
   fraction = pad(fracPart, f.tenKhzResolution ? 2 : 3);
@@ -421,18 +422,19 @@ String _weatherValue(num? v, int width, num min, num max, String what) {
 /// digit, `.` and a digit (`2.5`). One that rounds past 999 is refused.
 String snowfallText(num inches) {
   if (!inches.isFinite) flag('not-a-number', 'snowfall is not a number of inches');
-  final hundredths = nearest(inches * 100);
+  final inchesValue = inches.toDouble();
+  final hundredths = nearest(inchesValue * 100);
   if (hundredths < 0) flag('value-out-of-range', 'snowfall is negative');
   if (hundredths < 100) {
     return jsRemainder(hundredths, 100) == 0 ? '000' : '.${pad(hundredths, 2)}';
   }
-  final tenths = nearest(inches * 10);
+  final tenths = nearest(inchesValue * 10);
   if (tenths < 100) {
     return jsRemainder(tenths, 10) == 0
         ? pad(tenths / 10, 3)
         : '${numberString(jsFloor(tenths / 10))}.${numberString(jsRemainder(tenths, 10))}';
   }
-  return pad(whole(inches, 0, 999, 'snowfall'), 3);
+  return pad(whole(inchesValue, 0, 999, 'snowfall'), 3);
 }
 
 /// Weather fields after the wind: gust, temperature, rain, humidity, pressure, and on.
@@ -443,12 +445,12 @@ String weatherFields(Weather w, bool mandatory) {
   final temp = w.temperatureF;
   if (mandatory || temp != null) out.write('t${_weatherValue(temp, 3, -99, 999, 'temperature')}');
   final rain1h = w.rain1hIn;
-  if (rain1h != null) out.write('r${_weatherValue(rain1h * 100, 3, 0, 999, 'rain in the last hour')}');
+  if (rain1h != null) out.write('r${_weatherValue(rain1h.toDouble() * 100, 3, 0, 999, 'rain in the last hour')}');
   final rain24h = w.rain24hIn;
-  if (rain24h != null) out.write('p${_weatherValue(rain24h * 100, 3, 0, 999, 'rain in the last 24 hours')}');
+  if (rain24h != null) out.write('p${_weatherValue(rain24h.toDouble() * 100, 3, 0, 999, 'rain in the last 24 hours')}');
   final rainMidnight = w.rainMidnightIn;
   if (rainMidnight != null) {
-    out.write('P${_weatherValue(rainMidnight * 100, 3, 0, 999, 'rain since midnight')}');
+    out.write('P${_weatherValue(rainMidnight.toDouble() * 100, 3, 0, 999, 'rain since midnight')}');
   }
   final humidity = w.humidityPercent;
   if (humidity != null) {
@@ -456,7 +458,7 @@ String weatherFields(Weather w, bool mandatory) {
     out.write('h${h == 100 ? '00' : pad(h, 2)}');
   }
   final pressure = w.pressureMbar;
-  if (pressure != null) out.write('b${_weatherValue(pressure * 10, 5, 0, 99999, 'pressure')}');
+  if (pressure != null) out.write('b${_weatherValue(pressure.toDouble() * 10, 5, 0, 99999, 'pressure')}');
   final luminosity = w.luminosityWM2;
   if (luminosity != null) {
     final l = whole(luminosity, 0, 1999, 'luminosity');

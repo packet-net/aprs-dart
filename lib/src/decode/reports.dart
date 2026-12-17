@@ -1,6 +1,7 @@
 // Position reports, objects, items, Mic-E reports and positionless weather reports.
 
 import '../deviceid.dart';
+import '../js_number.dart';
 import '../types.dart';
 import 'context.dart';
 import 'positioned.dart';
@@ -13,14 +14,7 @@ String _slice(String s, int start, [int? end]) {
   return s.substring(a, b);
 }
 
-num _jsNumber(String raw) {
-  final t = raw.trim();
-  if (t.isEmpty) return 0;
-  if (t == 'Infinity' || t == '+Infinity') return double.infinity;
-  if (t == '-Infinity') return double.negativeInfinity;
-  final v = num.tryParse(t);
-  return v ?? double.nan;
-}
+num _jsNumber(String raw) => jsNumberParse(raw) ?? double.nan;
 
 /// `!`, `=`, `/`, `@`: a position report.
 PositionReport decodePositionReport(DecodeContext ctx, String s) {

@@ -30,6 +30,7 @@ class BuiltPacket {
   /// The destination (for Mic-E, the one the encoder computed).
   final String destination;
   final List<PathEntry> path;
+  final List<PathEntry> _path;
   final AprsData data;
 
   /// A copy of the information field bytes: changing it changes nothing the packet writes.
@@ -42,7 +43,8 @@ class BuiltPacket {
     required List<PathEntry> path,
     required this.data,
     required Uint8List information,
-  }) : path = List<PathEntry>.unmodifiable([for (final e in path) PathEntry(e.address, e.used)]),
+  }) : _path = [for (final e in path) PathEntry(e.address, e.used)],
+       path = List<PathEntry>.unmodifiable([for (final e in path) PathEntry(e.address, e.used)]),
        information = Uint8List.fromList(information),
        _information = Uint8List.fromList(information);
 
@@ -50,10 +52,10 @@ class BuiltPacket {
   String toTnc2() => tnc2TextOf(toTnc2Bytes());
 
   /// The TNC2 / APRS-IS line as bytes.
-  Uint8List toTnc2Bytes() => tnc2BytesOf(source, destination, path, _information);
+  Uint8List toTnc2Bytes() => tnc2BytesOf(source, destination, _path, _information);
 
   /// The AX.25 UI frame (no flags, no FCS).
-  Uint8List toAx25() => ax25Of(source, destination, path, _information);
+  Uint8List toAx25() => ax25Of(source, destination, _path, _information);
 
   /// The AX.25 frame wrapped for a KISS TNC.
   Uint8List toKiss([num port = 0]) => wrapKiss(toAx25(), port);
@@ -219,7 +221,7 @@ Weather _weatherOf(Object input) {
   String? twice;
   if (input.temperatureC != null) {
     if (w.temperatureF != null) twice = 'weather temperatureF is given in two units';
-    w.temperatureF = input.temperatureC! * 9 / 5 + 32;
+    w.temperatureF = input.temperatureC!.toDouble() * 9 / 5 + 32;
   }
   if (input.rain1hMm != null) {
     if (w.rain1hIn != null) twice = 'weather rain1hIn is given in two units';

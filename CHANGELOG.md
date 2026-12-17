@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.3
+
+- Avoided 64-bit integer overflow in weather, snowfall, frequency, builder Celsius conversion, compressed speed, `phgValues` and read-back calculations, using JavaScript double arithmetic throughout.
+- Hardened neutral-form parsing: missing required fields, missing nested numbers, list element types, third-party packet fields, boolean truthiness and JavaScript number syntax now match the reference behavior.
+- `buildRecipe` validates malformed recipe arguments instead of throwing `TypeError`, and a recipe with no station defaults to `N0CALL`.
+- `readsAsHeld` compares neutral data without JSON encoding, so non-finite held data refuses `not-encodable` rather than `malformed`.
+- The dump tool reads deeply nested JSON and finds lost keys without recursion.
+- `BuiltPacket` path entries cannot be mutated to change the header it writes.
+- Added regression tests for the second adversarial review.
+
 ## 1.4.2
 
 - Raised the minimum SDK to Dart 3.8, matching the lints and formatter configuration.

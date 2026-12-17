@@ -366,6 +366,14 @@ Object? _withoutAbsent(Object? v, [int depth = 0]) {
 
 Map<String, dynamic> _asMap(Object? v) => v is Map ? v.cast<String, dynamic>() : <String, dynamic>{};
 
+/// JavaScript truthiness, for optional boolean flags coming from neutral JSON.
+bool _truthy(Object? v) {
+  if (v == null || v == false) return false;
+  if (v is num) return v != 0 && !v.isNaN;
+  if (v is String) return v.isNotEmpty;
+  return true;
+}
+
 class _ShapeBuilder {
   final List<ShapeFault> faults;
   _ShapeBuilder(this.faults);
@@ -402,18 +410,26 @@ class _ShapeBuilder {
     final v = o[key];
     if (v is num) return v;
     if (v == null) {
-      if (standIn == null) faults.add(ShapeFault('missing-field', '$what needs $key'));
+      faults.add(ShapeFault('missing-field', '$what needs $key'));
       return standIn;
     }
     faults.add(ShapeFault('not-a-number', '$what: $key is not a number'));
     return standIn;
   }
 
+  /// A required number in a nested object: missing or not a number is `not-a-number`.
+  num requiredNum(Map<String, dynamic> o, String key, String what) {
+    final v = o[key];
+    if (v is num) return v;
+    faults.add(ShapeFault('not-a-number', '$what: $key is not a number'));
+    return 0;
+  }
+
   List<dynamic> reqList(Map<String, dynamic> o, String key, String what, {List<dynamic>? standIn}) {
     final v = o[key];
     if (v is List) return v;
     if (v == null) {
-      if (standIn == null) faults.add(ShapeFault('missing-field', '$what needs $key'));
+      faults.add(ShapeFault('missing-field', '$what needs $key'));
       return standIn ?? [];
     }
     faults.add(ShapeFault('malformed', '$what: $key is not an array'));
@@ -452,18 +468,18 @@ Weather _weatherFrom(Map<String, dynamic> w, List<ShapeFault> faults) {
     software: b.optStr(w, 'software', what: 'weather'),
     unit: b.optStr(w, 'unit', what: 'weather'),
   );
-  if (w['extra'] != null) {
-    if (w['extra'] is List) {
-      weather.extra = [
-        for (final e in w['extra'] as List)
-          if (e is Map)
-            ExtraWeatherField(letter: e['letter']?.toString() ?? '', value: e['value']?.toString() ?? '')
-          else
-            ExtraWeatherField(),
-      ];
-    } else {
-      faults.add(const ShapeFault('malformed', 'weather: extra is not an array'));
+  final extraRaw = w['extra'];
+  if (extraRaw is List) {
+    final extra = <ExtraWeatherField>[];
+    for (final e in extraRaw) {
+      if (e is Map && e['letter'] is String && e['value'] is String) {
+        extra.add(ExtraWeatherField(letter: e['letter'] as String, value: e['value'] as String));
+      } else {
+        faults.add(const ShapeFault('malformed', 'an extra weather field is { letter, value }, both text'));
+        extra.add(ExtraWeatherField());
+      }
     }
+    weather.extra = extra;
   }
   return weather;
 }
@@ -473,61 +489,61 @@ void _positionedFrom(PositionedFields o, Map<String, dynamic> d, _ShapeBuilder b
   o.longitude = b.reqNum(d, 'longitude', what, standIn: 0)!;
   o.ambiguity = b.optNum(d, 'ambiguity', what: what);
   o.symbol = _symbolFrom(d['symbol']);
-  if (d['compressed'] == true) o.compressed = true;
-  if (d['compression'] is Map) {
+  if (_truthy(d['compressed'])) o.compressed = true;
+  if (_truthy(d['compression'])) {
     final c = _asMap(d['compression']);
     o.compression = CompressionType(
-      fix: c['fix']?.toString() ?? '',
-      source: c['source']?.toString() ?? '',
-      origin: c['origin']?.toString() ?? '',
+      fix: c['fix'] is String ? c['fix'] as String : '',
+      source: c['source'] is String ? c['source'] as String : '',
+      origin: c['origin'] is String ? c['origin'] as String : '',
     );
   }
   o.courseDegrees = b.optNum(d, 'course_degrees', what: what);
   o.speedKnots = b.optNum(d, 'speed_knots', what: what);
   o.altitudeFeet = b.optNum(d, 'altitude_feet', what: what);
-  if (d['phg'] is Map) {
+  if (_truthy(d['phg'])) {
     final p = _asMap(d['phg']);
     o.phg = Phg(
-      power: b.optNum(p, 'power', what: 'phg') ?? 0,
-      height: b.optNum(p, 'height', what: 'phg') ?? 0,
-      gain: b.optNum(p, 'gain', what: 'phg') ?? 0,
-      directivity: b.optNum(p, 'directivity', what: 'phg') ?? 0,
+      power: b.requiredNum(p, 'power', 'power code'),
+      height: b.requiredNum(p, 'height', 'height code'),
+      gain: b.requiredNum(p, 'gain', 'gain code'),
+      directivity: b.requiredNum(p, 'directivity', 'directivity code'),
       beaconsPerHour: b.optNum(p, 'beacons_per_hour', what: 'phg'),
     );
   }
   o.rangeMiles = b.optNum(d, 'range_miles', what: what);
-  if (d['dfs'] is Map) {
+  if (_truthy(d['dfs'])) {
     final x = _asMap(d['dfs']);
     o.dfs = Dfs(
-      strength: b.optNum(x, 'strength', what: 'dfs') ?? 0,
-      height: b.optNum(x, 'height', what: 'dfs') ?? 0,
-      gain: b.optNum(x, 'gain', what: 'dfs') ?? 0,
-      directivity: b.optNum(x, 'directivity', what: 'dfs') ?? 0,
+      strength: b.requiredNum(x, 'strength', 'strength'),
+      height: b.requiredNum(x, 'height', 'height code'),
+      gain: b.requiredNum(x, 'gain', 'gain code'),
+      directivity: b.requiredNum(x, 'directivity', 'directivity code'),
     );
   }
-  if (d['area'] is Map) {
+  if (_truthy(d['area'])) {
     final a = _asMap(d['area']);
     o.area = AreaObject(
-      shape: a['shape']?.toString() ?? '',
-      color: a['color']?.toString() ?? '',
-      latOffset: b.optNum(a, 'lat_offset', what: 'area') ?? 0,
-      lonOffset: b.optNum(a, 'lon_offset', what: 'area') ?? 0,
+      shape: a['shape'] is String ? a['shape'] as String : '',
+      color: a['color'] is String ? a['color'] as String : '',
+      latOffset: b.requiredNum(a, 'lat_offset', 'area offset'),
+      lonOffset: b.requiredNum(a, 'lon_offset', 'area offset'),
       corridorWidthMiles: b.optNum(a, 'corridor_width_miles', what: 'area'),
     );
   }
-  if (d['df_bearing'] is Map) {
+  if (_truthy(d['df_bearing'])) {
     final x = _asMap(d['df_bearing']);
     o.dfBearing = DfBearing(
-      bearingDegrees: b.optNum(x, 'bearing_degrees', what: 'df_bearing') ?? 0,
-      number: b.optNum(x, 'number', what: 'df_bearing') ?? 0,
-      range: b.optNum(x, 'range', what: 'df_bearing') ?? 0,
-      quality: b.optNum(x, 'quality', what: 'df_bearing') ?? 0,
+      bearingDegrees: b.requiredNum(x, 'bearing_degrees', 'bearing'),
+      number: b.requiredNum(x, 'number', 'N'),
+      range: b.requiredNum(x, 'range', 'R'),
+      quality: b.requiredNum(x, 'quality', 'Q'),
     );
   }
-  if (d['storm'] is Map) {
+  if (_truthy(d['storm'])) {
     final s = _asMap(d['storm']);
     o.storm = Storm(
-      type: s['type']?.toString() ?? '',
+      type: s['type'] is String ? s['type'] as String : '',
       sustainedWindKnots: b.optNum(s, 'sustained_wind_knots', what: 'storm'),
       gustKnots: b.optNum(s, 'gust_knots', what: 'storm'),
       centralPressureMbar: b.optNum(s, 'central_pressure_mbar', what: 'storm'),
@@ -536,11 +552,14 @@ void _positionedFrom(PositionedFields o, Map<String, dynamic> d, _ShapeBuilder b
       wholeGaleRadiusNm: b.optNum(s, 'whole_gale_radius_nm', what: 'storm'),
     );
   }
-  if (d['dao'] is Map) {
+  if (_truthy(d['dao'])) {
     final x = _asMap(d['dao']);
-    o.dao = Dao(datum: x['datum']?.toString() ?? '', precision: x['precision']?.toString() ?? '');
+    o.dao = Dao(
+      datum: x['datum'] is String ? x['datum'] as String : '',
+      precision: x['precision'] is String ? x['precision'] as String : '',
+    );
   }
-  if (d['telemetry'] is Map) {
+  if (_truthy(d['telemetry'])) {
     final t = _asMap(d['telemetry']);
     final analogRaw = t['analog'];
     final analog = <num>[];
@@ -553,188 +572,31 @@ void _positionedFrom(PositionedFields o, Map<String, dynamic> d, _ShapeBuilder b
           analog.add(0);
         }
       }
-    } else if (analogRaw != null) {
+    } else {
       b.faults.add(const ShapeFault('malformed', 'telemetry: analog is not an array'));
     }
     o.telemetry = CommentTelemetry(
-      sequence: b.optNum(t, 'sequence', what: 'telemetry') ?? 0,
+      sequence: b.requiredNum(t, 'sequence', 'telemetry sequence'),
       analog: analog,
       digital: b.optNum(t, 'digital', what: 'telemetry'),
     );
   }
-  if (d['frequency'] is Map) {
+  if (_truthy(d['frequency'])) {
     final f = _asMap(d['frequency']);
     o.frequency = VoiceFrequency(
-      mhz: b.optNum(f, 'mhz', what: 'frequency') ?? 0,
+      mhz: b.requiredNum(f, 'mhz', 'frequency'),
       tone: b.optStr(f, 'tone', what: 'frequency'),
       toneValue: b.optNum(f, 'tone_value', what: 'frequency'),
       offsetKhz: b.optNum(f, 'offset_khz', what: 'frequency'),
       range: b.optNum(f, 'range', what: 'frequency'),
-      rangeKm: f['range_km'] == true,
-      narrow: f['narrow'] == true,
-      tenKhzResolution: f['ten_khz_resolution'] == true,
+      rangeKm: _truthy(f['range_km']),
+      narrow: _truthy(f['narrow']),
+      tenKhzResolution: _truthy(f['ten_khz_resolution']),
     );
   }
-  if (d['weather'] is Map) o.weather = _weatherFrom(_asMap(d['weather']), b.faults);
+  if (_truthy(d['weather'])) o.weather = _weatherFrom(_asMap(d['weather']), b.faults);
   o.signpost = b.optStr(d, 'signpost', what: what);
   o.comment = b.optStr(d, 'comment', what: what);
-}
-
-final Map<String, Set<String>> _allowedKeys = {
-  'position': {
-    'type',
-    'timestamp',
-    'messaging',
-    'latitude',
-    'longitude',
-    'ambiguity',
-    'symbol',
-    'compressed',
-    'compression',
-    'course_degrees',
-    'speed_knots',
-    'altitude_feet',
-    'phg',
-    'range_miles',
-    'dfs',
-    'area',
-    'df_bearing',
-    'storm',
-    'dao',
-    'telemetry',
-    'frequency',
-    'weather',
-    'signpost',
-    'comment',
-  },
-  'mic-e': {
-    'type',
-    'mic_e_message',
-    'old_data',
-    'type_code',
-    'device_suffix',
-    'locator',
-    'legacy_telemetry',
-    'destination_ssid',
-    'latitude',
-    'longitude',
-    'ambiguity',
-    'symbol',
-    'compressed',
-    'compression',
-    'course_degrees',
-    'speed_knots',
-    'altitude_feet',
-    'phg',
-    'range_miles',
-    'dfs',
-    'area',
-    'df_bearing',
-    'storm',
-    'dao',
-    'telemetry',
-    'frequency',
-    'weather',
-    'signpost',
-    'comment',
-  },
-  'object': {
-    'type',
-    'name',
-    'killed',
-    'timestamp',
-    'latitude',
-    'longitude',
-    'ambiguity',
-    'symbol',
-    'compressed',
-    'compression',
-    'course_degrees',
-    'speed_knots',
-    'altitude_feet',
-    'phg',
-    'range_miles',
-    'dfs',
-    'area',
-    'df_bearing',
-    'storm',
-    'dao',
-    'telemetry',
-    'frequency',
-    'weather',
-    'signpost',
-    'comment',
-  },
-  'item': {
-    'type',
-    'name',
-    'killed',
-    'latitude',
-    'longitude',
-    'ambiguity',
-    'symbol',
-    'compressed',
-    'compression',
-    'course_degrees',
-    'speed_knots',
-    'altitude_feet',
-    'phg',
-    'range_miles',
-    'dfs',
-    'area',
-    'df_bearing',
-    'storm',
-    'dao',
-    'telemetry',
-    'frequency',
-    'weather',
-    'signpost',
-    'comment',
-  },
-  'message': {'type', 'addressee', 'text', 'message_id', 'reply_ack'},
-  'ack': {'type', 'addressee', 'acked_id', 'message_id', 'reply_ack'},
-  'reject': {'type', 'addressee', 'rejected_id', 'message_id', 'reply_ack'},
-  'bulletin': {'type', 'addressee', 'text', 'message_id'},
-  'nws-bulletin': {'type', 'addressee', 'text', 'message_id'},
-  'telemetry-names': {'type', 'addressee', 'names', 'message_id'},
-  'telemetry-units': {'type', 'addressee', 'units', 'message_id'},
-  'telemetry-coefficients': {'type', 'addressee', 'coefficients', 'message_id'},
-  'telemetry-bits': {'type', 'addressee', 'bits', 'project', 'message_id'},
-  'directed-query': {'type', 'addressee', 'query_type', 'target'},
-  'status': {'type', 'timestamp', 'locator', 'symbol', 'beam', 'text'},
-  'telemetry': {'type', 'sequence', 'analog', 'bits', 'comment'},
-  'weather': {'type', 'timestamp', 'weather', 'comment'},
-  'raw-weather': {'type', 'format', 'data'},
-  'nmea': {
-    'type',
-    'sentence',
-    'has_checksum',
-    'latitude',
-    'longitude',
-    'fix',
-    'course_degrees',
-    'speed_knots',
-    'altitude_m',
-    'time',
-    'waypoint',
-    'comment',
-  },
-  'maidenhead-beacon': {'type', 'locator', 'comment'},
-  'query': {'type', 'query_type', 'footprint'},
-  'capabilities': {'type', 'capabilities'},
-  'third-party': {'type', 'packet'},
-  'user-defined': {'type', 'user_id', 'packet_type', 'data'},
-  'test': {'type', 'data'},
-  'agrelo-df': {'type', 'bearing_degrees', 'quality'},
-  'unrecognized': {'type', 'reason'},
-};
-
-void _setStray(AprsData data, Map<String, dynamic> raw) {
-  final allowed = _allowedKeys[data.type];
-  if (allowed == null) return;
-  for (final k in raw.keys) {
-    if (!allowed.contains(k)) data.strayFields.add(k);
-  }
 }
 
 /// Data from the neutral form.
@@ -750,34 +612,67 @@ AprsData fromNeutralData(Map<String, dynamic> d) {
   var o = _fromNeutralLevel(_asMap(_withoutAbsent(level)));
   for (var i = chain.length - 1; i >= 0; i--) {
     final p = chain[i];
+    final faults = <ShapeFault>[];
+    final sourceRaw = p['source'];
+    final destinationRaw = p['destination'];
+    final String source;
+    if (sourceRaw is String) {
+      source = sourceRaw;
+    } else if (sourceRaw == null) {
+      source = '';
+    } else {
+      faults.add(const ShapeFault('malformed', 'a third-party packet: source is not a string'));
+      source = 'A';
+    }
+    final String destination;
+    if (destinationRaw is String) {
+      destination = destinationRaw;
+    } else if (destinationRaw == null) {
+      destination = '';
+    } else {
+      faults.add(const ShapeFault('malformed', 'a third-party packet: destination is not a string'));
+      destination = 'B';
+    }
     final pathRaw = p['path'];
     final path = <PathEntry>[];
     if (pathRaw is List) {
       for (final e in pathRaw) {
-        final s = e.toString();
-        if (s.endsWith('*')) {
-          path.add(PathEntry(s.substring(0, s.length - 1), true));
+        if (e is! String) {
+          faults.add(const ShapeFault('malformed', 'a third-party packet: a path entry is not a string'));
+          continue;
+        }
+        if (e.endsWith('*')) {
+          path.add(PathEntry(e.substring(0, e.length - 1), true));
         } else {
-          path.add(PathEntry(s, false));
+          path.add(PathEntry(e, false));
         }
       }
+    } else if (pathRaw != null) {
+      faults.add(const ShapeFault('malformed', 'a third-party packet: path is not an array'));
     }
     final diagsRaw = p['diagnostics'];
     final diags = <Diagnostic>[];
     if (diagsRaw is List) {
       for (final x in diagsRaw) {
-        diags.add(_diagnosticFrom(x.toString()));
+        if (x is String) {
+          diags.add(_diagnosticFrom(x));
+        } else {
+          faults.add(const ShapeFault('malformed', 'a third-party packet: a diagnostic is not a string'));
+        }
       }
+    } else if (diagsRaw != null) {
+      faults.add(const ShapeFault('malformed', 'a third-party packet: diagnostics is not an array'));
     }
     final packet = AprsPacket(
-      source: p['source']?.toString() ?? '',
-      destination: p['destination']?.toString() ?? '',
+      source: source,
+      destination: destination,
       path: path,
       information: Uint8List(0),
       data: o,
       diagnostics: diags,
     );
     o = ThirdParty(packet);
+    o.shapeFaults.addAll(faults);
   }
   return o;
 }
@@ -785,27 +680,54 @@ AprsData fromNeutralData(Map<String, dynamic> d) {
 AprsData _fromNeutralLevel(Map<String, dynamic> d) {
   final faults = <ShapeFault>[];
   final b = _ShapeBuilder(faults);
-  final type = d['type']?.toString() ?? '';
+  final rawType = d['type'];
+  if (rawType == null) {
+    faults.add(const ShapeFault('missing-field', 'the data has no type'));
+    final data = Unrecognized('malformed');
+    data.shapeFaults.addAll(faults);
+    return data;
+  }
+  if (rawType is! String) {
+    faults.add(ShapeFault('not-encodable', 'there is no data of type $rawType'));
+    final data = Unrecognized('malformed');
+    data.shapeFaults.addAll(faults);
+    return data;
+  }
+  final type = rawType;
   AprsData data;
   switch (type) {
     case 'position':
       final p = PositionReport();
       if (d['timestamp'] != null) p.timestamp = _timestampFrom(d['timestamp']);
-      if (d['messaging'] == true) p.messaging = true;
+      if (_truthy(d['messaging'])) p.messaging = true;
       _positionedFrom(p, d, b, type);
       data = p;
       break;
     case 'mic-e':
       final m = MicEReport();
       m.micEMessage = b.reqStr(d, 'mic_e_message', type, standIn: 'off-duty');
-      if (d['old_data'] == true) {
+      if (_truthy(d['old_data'])) {
         m.oldData = true;
       }
       m.typeCode = b.optStr(d, 'type_code', what: type);
       m.deviceSuffix = b.optStr(d, 'device_suffix', what: type);
       m.locator = b.optStr(d, 'locator', what: type);
-      if (d['legacy_telemetry'] is List) {
-        m.legacyTelemetry = [for (final x in d['legacy_telemetry'] as List) x is num ? x : 0];
+      final legacyRaw = d['legacy_telemetry'];
+      if (legacyRaw is List) {
+        final legacy = <num>[];
+        for (final x in legacyRaw) {
+          if (x is num) {
+            legacy.add(x);
+          } else {
+            faults.add(
+              const ShapeFault('value-out-of-range', 'obsolete Mic-E binary telemetry is 5 values, each 0-255'),
+            );
+            legacy.add(0);
+          }
+        }
+        m.legacyTelemetry = legacy;
+      } else if (legacyRaw != null) {
+        faults.add(const ShapeFault('malformed', 'obsolete Mic-E binary telemetry is not an array'));
       }
       m.destinationSsid = b.optNum(d, 'destination_ssid', what: type);
       _positionedFrom(m, d, b, type);
@@ -814,7 +736,7 @@ AprsData _fromNeutralLevel(Map<String, dynamic> d) {
     case 'object':
       final r = ObjectReport();
       r.name = b.reqStr(d, 'name', type, text: true);
-      if (d['killed'] == true) {
+      if (_truthy(d['killed'])) {
         r.killed = true;
       }
       if (d['timestamp'] != null) r.timestamp = _timestampFrom(d['timestamp']);
@@ -824,7 +746,7 @@ AprsData _fromNeutralLevel(Map<String, dynamic> d) {
     case 'item':
       final r = ItemReport();
       r.name = b.reqStr(d, 'name', type, text: true);
-      if (d['killed'] == true) {
+      if (_truthy(d['killed'])) {
         r.killed = true;
       }
       _positionedFrom(r, d, b, type);
@@ -869,26 +791,54 @@ AprsData _fromNeutralLevel(Map<String, dynamic> d) {
       );
       break;
     case 'telemetry-names':
-      final listRaw = ((d['names'] is List) ? d['names'] as List : const []);
-      data = TelemetryNames(
-        addressee: b.reqStr(d, 'addressee', type, text: true),
-        names: [for (final x in listRaw) x?.toString() ?? ''],
-        messageId: b.optStr(d, 'message_id', what: type),
-      );
-      break;
     case 'telemetry-units':
-      final listRaw = ((d['units'] is List) ? d['units'] as List : const []);
-      data = TelemetryUnits(
-        addressee: b.reqStr(d, 'addressee', type, text: true),
-        units: [for (final x in listRaw) x?.toString() ?? ''],
-        messageId: b.optStr(d, 'message_id', what: type),
-      );
+      final key = type == 'telemetry-names' ? 'names' : 'units';
+      final raw = d[key];
+      var listRaw = raw is List ? raw : const [];
+      if (raw != null && raw is! List) {
+        faults.add(ShapeFault('malformed', '$type: $key is not an array'));
+        listRaw = type == 'telemetry-names' ? const ['A'] : const ['V'];
+      }
+      final list = <String>[];
+      for (final x in listRaw) {
+        if (x is String) {
+          list.add(x);
+        } else {
+          faults.add(ShapeFault('malformed', '$type: $key has a non-text item'));
+          list.add('');
+        }
+      }
+      data = type == 'telemetry-names'
+          ? TelemetryNames(
+              addressee: b.reqStr(d, 'addressee', type, text: true),
+              names: list,
+              messageId: b.optStr(d, 'message_id', what: type),
+            )
+          : TelemetryUnits(
+              addressee: b.reqStr(d, 'addressee', type, text: true),
+              units: list,
+              messageId: b.optStr(d, 'message_id', what: type),
+            );
       break;
     case 'telemetry-coefficients':
-      final listRaw = ((d['coefficients'] is List) ? d['coefficients'] as List : const []);
+      final raw = d['coefficients'];
+      var listRaw = raw is List ? raw : const [];
+      if (raw != null && raw is! List) {
+        faults.add(const ShapeFault('malformed', 'telemetry-coefficients: coefficients is not an array'));
+        listRaw = const [0, 1, 0];
+      }
+      final coefficients = <num>[];
+      for (final x in listRaw) {
+        if (x is num) {
+          coefficients.add(x);
+        } else {
+          faults.add(const ShapeFault('not-a-number', 'telemetry coefficients: a value is not a number'));
+          coefficients.add(0);
+        }
+      }
       data = TelemetryCoefficients(
         addressee: b.reqStr(d, 'addressee', type, text: true),
-        coefficients: [for (final x in listRaw) x is num ? x : 0],
+        coefficients: coefficients,
         messageId: b.optStr(d, 'message_id', what: type),
       );
       break;
@@ -924,7 +874,12 @@ AprsData _fromNeutralLevel(Map<String, dynamic> d) {
       break;
     case 'telemetry':
       final seq = b.reqStr(d, 'sequence', type, standIn: '000');
-      final analogRaw = ((d['analog'] is List) ? d['analog'] as List : const []);
+      final analogRawValue = d['analog'];
+      var analogRaw = analogRawValue is List ? analogRawValue : const [];
+      if (analogRawValue != null && analogRawValue is! List) {
+        faults.add(const ShapeFault('malformed', 'telemetry: analog is not an array'));
+        analogRaw = const [0, 0, 0, 0, 0];
+      }
       final analog = <num?>[];
       for (final x in analogRaw) {
         if (x == null) {
@@ -946,15 +901,10 @@ AprsData _fromNeutralLevel(Map<String, dynamic> d) {
       break;
     case 'weather':
       final wRaw = d['weather'];
-      Weather w;
+      final Weather w;
       if (wRaw is Map) {
         w = _weatherFrom(wRaw.cast<String, dynamic>(), faults);
       } else {
-        if (wRaw == null) {
-          faults.add(const ShapeFault('missing-field', 'weather needs weather'));
-        } else {
-          faults.add(const ShapeFault('malformed', 'weather: weather is not an object'));
-        }
         w = Weather();
       }
       final wr = WeatherReport(
@@ -973,10 +923,10 @@ AprsData _fromNeutralLevel(Map<String, dynamic> d) {
     case 'nmea':
       data = NmeaSentence(
         sentence: b.reqStr(d, 'sentence', type, text: true),
-        hasChecksum: d['has_checksum'] == true,
+        hasChecksum: _truthy(d['has_checksum']),
         latitude: b.optNum(d, 'latitude', what: type),
         longitude: b.optNum(d, 'longitude', what: type),
-        fix: b.optStr(d, 'fix', what: type),
+        fix: d['fix']?.toString(),
         courseDegrees: b.optNum(d, 'course_degrees', what: type),
         speedKnots: b.optNum(d, 'speed_knots', what: type),
         altitudeM: b.optNum(d, 'altitude_m', what: type),
@@ -993,22 +943,43 @@ AprsData _fromNeutralLevel(Map<String, dynamic> d) {
       break;
     case 'query':
       QueryFootprint? fp;
-      if (d['footprint'] is Map) {
+      if (_truthy(d['footprint'])) {
         final f = _asMap(d['footprint']);
         fp = QueryFootprint(
-          latitude: b.optNum(f, 'latitude', what: 'footprint') ?? 0,
-          longitude: b.optNum(f, 'longitude', what: 'footprint') ?? 0,
-          radiusMiles: b.optNum(f, 'radius_miles', what: 'footprint') ?? 0,
+          latitude: b.requiredNum(f, 'latitude', 'footprint'),
+          longitude: b.requiredNum(f, 'longitude', 'footprint'),
+          radiusMiles: b.requiredNum(f, 'radius_miles', 'footprint'),
         );
       }
       data = Query(queryType: b.reqStr(d, 'query_type', type, text: true), footprint: fp);
       break;
     case 'capabilities':
-      final capsRaw = ((d['capabilities'] is List) ? d['capabilities'] as List : const []);
+      final capsValue = d['capabilities'];
+      final capsRaw = capsValue is List ? capsValue : const [];
+      if (capsValue != null && capsValue is! List) {
+        faults.add(const ShapeFault('malformed', 'capabilities: capabilities is not an array'));
+      }
       final caps = <List<String>>[];
       for (final c in capsRaw) {
         if (c is List) {
-          caps.add([for (final x in c) x?.toString() ?? '']);
+          final item = <String>[];
+          for (final x in c) {
+            if (x is String) {
+              item.add(x);
+            } else {
+              faults.add(const ShapeFault('text-reads-as-field', 'capabilities: an item value is not text'));
+              item.add(x == null ? '' : x.toString());
+            }
+          }
+          caps.add(item);
+        } else if (c is String) {
+          if (c.isEmpty) {
+            caps.add(['']);
+          } else if (c.length == 1) {
+            caps.add([c]);
+          } else {
+            caps.add([c[0], c[1]]);
+          }
         } else {
           faults.add(const ShapeFault('malformed', 'capabilities: an item is not an array'));
         }
@@ -1061,7 +1032,6 @@ AprsData _fromNeutralLevel(Map<String, dynamic> d) {
       break;
   }
   data.shapeFaults.addAll(faults);
-  _setStray(data, d);
   return data;
 }
 
