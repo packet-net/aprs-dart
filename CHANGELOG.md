@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- A frequency offset at the smallest 64-bit integer boundary is refused `value-out-of-range`, as the other implementations do, rather than `value-has-no-form`; rounding helpers avoid 64-bit integer overflow on extreme values.
+
 ## 1.4.0
 
 First Dart release, sharing its major and minor version with aprs-vectors 1.4.

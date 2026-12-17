@@ -248,10 +248,13 @@ String pad(num n, int width) {
 /// text means wins (vectors rulings, F2).
 num nearest(num value) {
   if (!value.isFinite) return value;
-  final abs = value.abs();
-  final below = abs.floor();
-  final n = abs - below >= 0.5 - _halfTolerance ? below + 1 : below;
-  return value < 0 ? -n : n;
+  // JavaScript numbers are doubles; using them here avoids 64-bit integer overflow, e.g. on abs()
+  // of the smallest signed 64-bit integer.
+  final d = value.toDouble();
+  final abs = d.abs();
+  final below = abs.floorToDouble();
+  final n = abs - below >= 0.5 - _halfTolerance ? below + 1.0 : below;
+  return d < 0 ? -n : n;
 }
 
 /// A whole number within [min, max], else refused; a fraction is rounded to the nearest.

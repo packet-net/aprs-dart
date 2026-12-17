@@ -32,7 +32,7 @@ class _Digits {
 
 /// Degrees and hundredths of a minute, and the `!DAO!` digit below them.
 _Digits _digitsOf(num value, String mode, [num ambiguity = 0]) {
-  final abs = value.abs();
+  final abs = value.toDouble().abs();
   // The ambiguity cut takes F2's tolerance: a value within 1e-6 of the box edge above it, in the
   // box's units, is on that edge (vectors rulings, G2).
   var degrees = jsFloor(abs + ((mode == 'truncate' && ambiguity >= 4) ? _cutTolerance : _eps));
@@ -210,7 +210,7 @@ _GgaAltitude _ggaAltitude(num feet) {
   final v = feet <= 1 ? 0 : nearest(math.log(feet) / math.log(1.002));
   if (v > 91 * 91 - 1) flag('value-out-of-range', 'altitude is too high for the compressed format');
   final cs = fromCharCode(jsFloor(v / 91) + 33) + fromCharCode(jsRemainder(v, 91) + 33);
-  return _GgaAltitude(cs, (math.pow(1.002, v) - feet).abs() <= 1e-9 * feet.abs());
+  return _GgaAltitude(cs, (math.pow(1.002, v) - feet).abs() <= 1e-9 * feet.toDouble().abs());
 }
 
 /// A course or wind direction in the cs bytes: 4 degree steps, rounded to the nearest (halves away
@@ -331,28 +331,30 @@ String frequencyText(VoiceFrequency f) {
   }
   final offsetKhz = f.offsetKhz;
   if (offsetKhz != null) {
+    // JavaScript numbers are doubles; work in double to avoid 64-bit integer overflow.
+    final off = offsetKhz.toDouble();
     // Out of range (or a fraction, never rounded) comes before the step: a whole-kHz offset that is
     // in range and not a multiple of 10 has no form.
-    final inRange = offsetKhz.isFinite && offsetKhz.abs() <= 9990;
-    final wholeKhz = isWholeNumber(offsetKhz);
+    final inRange = off.isFinite && off.abs() <= 9990;
+    final wholeKhz = isWholeNumber(off);
     num v = 0;
-    if (wholeKhz && jsRemainder(offsetKhz, 10) != 0) {
+    if (wholeKhz && jsRemainder(off, 10) != 0) {
       if (inRange) {
         flag('value-has-no-form', 'the offset is in tens of kHz');
       } else {
         flag('value-out-of-range', 'the offset is out of range (0-999 tens of kHz)');
       }
-    } else if (!offsetKhz.isFinite) {
+    } else if (!off.isFinite) {
       flag('not-a-number', 'the offset ${numberString(offsetKhz)} is not a number');
     } else if (!wholeKhz) {
       flag('value-out-of-range', 'the offset ${numberString(offsetKhz)} kHz is not a whole number');
     } else {
-      v = offsetKhz.abs() / 10;
+      v = off.abs() / 10;
       if (v > 999) {
         flag('value-out-of-range', 'the offset ${numberString(offsetKhz)} kHz is out of range (0 to 9990)');
       }
     }
-    out += ' ${offsetKhz < 0 ? '-' : '+'}${pad(v, 3)}';
+    out += ' ${off < 0 ? '-' : '+'}${pad(v, 3)}';
   }
   final range = f.range;
   if (range != null) {

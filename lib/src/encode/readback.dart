@@ -75,8 +75,10 @@ const Set<String> _nmeaFields = {
 
 /// Numbers that agree within 1e-9, relative to the larger (absolute below 1).
 bool sameNumber(num a, num b) {
-  final scale = math.max(a.abs(), b.abs());
-  return (a - b).abs() <= 1e-9 * (scale >= 1 ? scale : 1);
+  final da = a.toDouble();
+  final db = b.toDouble();
+  final scale = math.max(da.abs(), db.abs());
+  return (da - db).abs() <= 1e-9 * (scale >= 1 ? scale : 1);
 }
 
 bool _isNegative(num v) => v < 0 || (v == 0 && v.isNegative);
@@ -92,7 +94,7 @@ num coordinate(num value, Map<String, dynamic> level, bool latitude) {
     return latitude ? 90 - steps / scale : -180 + steps / scale;
   }
   final negative = _isNegative(value);
-  final abs = value.abs();
+  final abs = value.toDouble().abs();
   final a = level['ambiguity'];
   final ambiguity = a is num ? a : 0;
   if (ambiguity > 0) {
